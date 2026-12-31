@@ -104,7 +104,7 @@ const worker = MOCK ? boss : await staffPage('worker')
 if (!MOCK) {
   await worker.goto(`${base}/office/staff`)
   await worker.waitForURL(`${base}/office`)
-  assert.equal(await worker.locator('.side a').count(), 3)
+  assert.equal(await worker.locator('.side a').count(), 4)
   await worker.goto(boss.url())
   await worker.getByRole('heading', { name: '변경 기록' }).waitFor()
   const text = await worker.locator('.detail').innerText()
