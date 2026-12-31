@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 import { useMe, useRefreshMe } from '../components/OfficeLayout'
 import { ReportCard } from '../components/ReportCard'
 import { Failed } from '../components/States'
@@ -72,6 +73,7 @@ export function Settings() {
   return (
     <>
       <h1>설정</h1>
+      {me.role === 'boss' && <Link className="card strip only-phone" to="/office/staff"><Icon name="team" /><b>담당자 관리</b><Icon name="next" /></Link>}
       {me.role === 'boss' && <ComplexSettings />}
       <div className="two even">
         <div className="card">

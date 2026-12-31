@@ -267,6 +267,28 @@ a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
 .tabs.six a { font-size: 12px; }
+/* 관리비 */
+.money { margin: 2px 0 4px; font-size: 34px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; }
+.code { letter-spacing: .12em; font-weight: 700; text-align: center; }
+.fbar { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 12px; font-size: 15px; }
+.fbar i { grid-column: 1 / -1; height: 12px; border-radius: 0 6px 6px 0; background: #bdbdbd; }
+.fbar.me i { background: var(--org); }
+.fees { width: 100%; border-collapse: collapse; font-size: 15px; }
+.fees th, .fees td { padding: 10px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 600; white-space: nowrap; }
+.fees th:first-child { text-align: left; white-space: normal; }
+.fees td + td, .fees th + th + th { padding-left: 14px; }
+.fees thead th { border: 0; padding-top: 0; color: var(--sub); font-size: 14px; }
+.fees .diff { color: #a3400a; }
+.fees .none { color: var(--sub); font-weight: 500; }
+.fees tfoot th, .fees tfoot td { border-top: 2px solid var(--ink); font-weight: 800; }
+.meter { height: 12px; border-radius: 99px; background: #ececec; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--org); }
+.mt { margin-top: 8px; min-height: 50px; white-space: nowrap; }
+.slip { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 460px; padding: 18px; border: 2px dashed var(--edge); border-radius: 12px; }
+.slip .big { font-size: 19px; }
+.code-lg { margin: 6px 0; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+.slip-qr svg.i { width: 84px; height: 84px; }
+@media (min-width: 1000px) { .only-phone { display: none; } .resident .tabs.six a { font-size: 14px; gap: 5px; } }
 /* 종이 전단지 펴기 */
 .fix { width: min(720px, 100vw); height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .fix[open] { display: flex; flex-direction: column; gap: 14px; }
