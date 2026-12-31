@@ -27,9 +27,9 @@ await btn('다시 요청하기').click(); await p.locator('.timeline li').nth(4)
 await shot('‘재검토 요청’으로 바뀌고 앞의 기록도 그대로 남아요', [['보기', p.locator('.timeline li').first()]]);
 await sheet('3단계_테스트2_다시 요청', '테스트 2. 완료 뒤 다시 요청하기');
 
-await file('버튼이 안 눌려요'); await go('/my'); await p.locator('.item').first().waitFor();
-await shot('맨 아래 ‘내 민원’에서 방금 접수한 민원 ①을 누르세요', [[1, p.locator('.item').first()]]);
-await p.locator('.item').first().click(); await link('수정하기').waitFor();
+await file('버튼이 안 눌려요'); await go('/my'); await p.locator('a.item').first().waitFor();
+await shot('맨 아래 ‘내 민원’에서 방금 접수한 민원 ①을 누르세요', [[1, p.locator('a.item').first()]]);
+await p.locator('a.item').first().click(); await link('수정하기').waitFor();
 await shot('사진 아래 ‘수정하기’ ②를 누르세요. 바로 옆에 ‘삭제하기’도 있어요', [[2, link('수정하기')]]);
 await link('수정하기').click(); await p.locator('#text').waitFor(); await p.fill('#text', '7층과 8층 버튼이 안 눌려요');
 await shot('내용 ③을 고치고 맨 아래 ‘고친 내용 저장’ ④를 누르세요. 유형과 사진도 바꿀 수 있어요', [[4, btn('고친 내용 저장')], [3, p.locator('#text')]]);

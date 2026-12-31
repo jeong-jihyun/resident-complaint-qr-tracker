@@ -35,9 +35,9 @@ await btn('완료로 저장').click(); await p.locator('.timeline li').nth(3).wa
 await shot('변경 기록에 누가, 언제, 무엇을 했는지 남아요', [['보기', p.locator('.timeline li').first()]]);
 await sheet('4단계_테스트3_처리하고 완료', '테스트 3. 처리하고 완료하기');
 
-await go('/office/staff'); await p.locator('.cards .card').nth(1).waitFor();
-await shot('맨 아래 ‘담당자’에서 김도윤의 ‘초대 링크’ ①을 누르세요', [[1, p.locator('.cards .card').nth(1).getByRole('button', { name: '초대 링크' })]]);
-await p.locator('.cards .card').nth(1).getByRole('button', { name: '초대 링크' }).click(); await btn('초대 링크 복사').waitFor();
+await go('/office/staff'); await p.locator('.cards article').nth(1).waitFor();
+await shot('맨 아래 ‘담당자’에서 김도윤의 ‘초대 링크’ ①을 누르세요', [[1, p.locator('.cards article').nth(1).getByRole('button', { name: '초대 링크' })]]);
+await p.locator('.cards article').nth(1).getByRole('button', { name: '초대 링크' }).click(); await btn('초대 링크 복사').waitFor();
 await shot('한 번만 쓰는 링크가 만들어져요. 다른 계정으로 열면 담당자로 들어갑니다', [['보기', btn('초대 링크 복사')]]);
 await sheet('4단계_테스트4_담당자 초대', '테스트 4. 담당자 초대하기');
 await b.close();

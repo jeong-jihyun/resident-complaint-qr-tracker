@@ -21,6 +21,6 @@ await shot('아래로 내려 ‘안내를 확인했어요’ ⑥을 체크하고
 await btn('접수하기').click(); await p.getByRole('heading', { name: '접수했어요' }).waitFor();
 await shot('접수번호가 나와요. ‘내 민원 보기’ ⑧을 누르세요', [['보기', p.locator('.kv')], [8, p.getByRole('link', { name: '내 민원 보기' })]]);
 await p.getByRole('link', { name: '내 민원 보기' }).click(); await p.locator('.item img').waitFor();
-await shot('방금 접수한 민원이 사진과 함께 보여요', [['보기', p.locator('.item').first()]]);
+await shot('방금 접수한 민원이 사진과 함께 보여요', [['보기', p.locator('a.item').first()]]);
 await sheet('2단계_테스트2_접수하기', '테스트 2. 접수하고 내 민원 보기');
 await b.close();

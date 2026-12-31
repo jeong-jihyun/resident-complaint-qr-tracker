@@ -43,6 +43,7 @@ export async function mock(page) {
     return send(404, { error: { code: 'NOT_FOUND', message: '없는 주소예요' } })
   }
   await page.route('**/api/**', async (route) => {
+    if (process.env.SLOW) await new Promise((r) => setTimeout(r, +process.env.SLOW)) // 느린 인터넷 흉내
     const url = new URL(route.request().url())
     const send = (status, json) => route.fulfill({ status, json })
     if (url.pathname.includes('/api/office/')) return office(route, url, send)
