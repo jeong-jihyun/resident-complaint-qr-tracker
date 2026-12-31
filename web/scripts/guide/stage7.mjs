@@ -1,0 +1,25 @@
+// 7단계: 이메일 안내와 자동 삭제. 메일 그림은 서버 함수의 문구를 그대로 그린다 (node --experimental-strip-types)
+import { signIn } from '../mock.mjs';
+import { b, btn, c, go, p, sheet, shot } from './lib.mjs';
+import { compose } from '../../../supabase/functions/kok-jobs/mail.ts';
+const mail = async (kind) => { await p.goto('about:blank'); await p.setContent(compose({ kind, no: '261231-004', token: 'x'.repeat(32), place: '지하주차장 B2 · C구역', complex: '리버뷰 아파트' }).html); };
+await go('/r/demo/new?type=시설'); await p.fill('#text', '기둥 옆 조명이 꺼져 어두워요'); await btn('다음').click(); await p.fill('#email', 'me@example.com');
+await shot('두 번째 화면의 이메일 칸 ①에 받을 주소를 적으세요', [[1, p.locator('#email')]]);
+await p.locator('.check input').check();
+await shot('개인정보 안내를 읽고 체크 ②한 뒤 ‘접수하기’ ③를 누르세요', [[2, p.locator('.check')], [3, btn('접수하기')]]);
+await btn('접수하기').click(); await p.getByText('접수했어요').first().waitFor();
+await shot('메일을 보낸다는 안내가 보여요', [['보기', p.locator('.note', { hasText: 'me@example.com' })]]);
+await mail('접수됨'); await shot('1~2분 안에 이 메일이 와요. 버튼을 누르면 진행 상황이 열려요', [['보기', p.locator('a')]]);
+await sheet('7단계_테스트1_접수 메일', '테스트 1. 접수하고 메일 받기');
+await signIn(p); await go('/office/reports'); await p.locator('.list a.item, a.item').filter({ hasText: '처리 중' }).first().click(); await p.locator('.act').waitFor();
+await p.locator('.act').getByRole('button', { name: '완료', exact: true }).click(); await p.fill('#notice', '조명을 새것으로 바꿨어요');
+await shot('처리 중인 민원에서 ‘완료’ ①를 고르고 안내를 한 줄 적으세요', [[1, p.locator('.act').getByRole('button', { name: '완료', exact: true })]]);
+await shot('아래로 내려 ‘완료로 저장’ ②을 누르세요', [[2, btn('완료로 저장')]]);
+await btn('완료로 저장').click(); const row = p.locator('dt', { hasText: '이메일 안내' }); await p.getByText('완료 안내 보냄').waitFor();
+await shot('민원 내용의 ‘이메일 안내’에 보냈는지 나와요', [['보기', row.locator('xpath=following-sibling::dd[1]')]]);
+await mail('완료'); await shot('입주민에게 이 메일이 와요. 보류와 반려 때도 보내요', [['보기', p.locator('h1')]]);
+await sheet('7단계_테스트2_완료 메일', '테스트 2. 처리하고 완료 메일 보내기');
+await p.goto('about:blank'); await signIn(p); await go('/office/settings'); await p.locator('#c-keep').waitFor();
+await shot('‘개인정보 보관’에서 기간을 고르세요. 아래에 마지막으로 확인한 때가 나와요', [['보기', p.locator('#c-keep').locator('xpath=..')]]);
+await sheet('7단계_테스트3_자동 삭제', '테스트 3. 자동 삭제 설정 보기');
+await b.close();
