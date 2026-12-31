@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useLoad } from '../lib/api'
 import { office, type Me } from '../lib/office'
 import { save } from '../lib/storage'
+import { useSwipeTabs } from '../lib/swipe'
 import { Brand, Icon, type IconName } from './Icon'
 import { Failed } from './States'
 import { OfficeSkeleton } from './Skeleton'
@@ -31,12 +32,15 @@ export function OfficeLayout() {
   const out = me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code)
   // 직원이 쓰는 기기에서만 입주민 화면에 돌아오는 버튼을 보여 준다. 권한과는 관계없는 표시다
   useEffect(() => { if (out) save('staff', null); else if (me.state === 'ready') save('staff', true) }, [out, me.state])
+  // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
+  const role = (me.state === 'ready' ? me.data : last)?.role
+  const menu = role === 'boss' ? MENU : [...MENU.slice(0, 3), MENU[6]]
+  // 폰 아래 메뉴는 6개까지만 들어가 담당자는 설정 안에 둔다. 옆으로 밀 때도 건너뛴다
+  useSwipeTabs(role ? menu.map(([to]) => to).filter((to) => to !== '/office/staff') : [])
   if (out)
     return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.state === 'error' ? me.error.code : 'LOGIN' }} />
   const who = me.state === 'ready' ? me.data : last
   if (!who) return me.state === 'error' ? <main className="lost"><Failed {...me} /></main> : <OfficeSkeleton />
-  // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
-  const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 3), MENU[6]]
   if (!menu.some(([to]) => (to === '/office' ? pathname === to : pathname.startsWith(to)))) return <Navigate to="/office" replace />
   const links = menu.map(([to, icon, label]) => (
     <NavLink key={to} to={to} end={to === '/office'}>
@@ -69,7 +73,6 @@ export function OfficeLayout() {
           <Outlet />
         </main>
         <nav className={`tabs ${menu.length > 5 ? 'six' : ''}`} aria-label="메뉴">
-          {/* 폰에서는 6개까지만 들어가 담당자는 설정 안에 둔다 */}
           {links.filter((_, i) => menu.length < 7 || i !== 5)}
         </nav>
       </div>
