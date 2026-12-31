@@ -15,10 +15,10 @@ export class Fail extends Error {
 }
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
-export interface Staff { id: string; role: 'boss' | 'worker'; complex_id: string }
+export interface Staff { id: string; name: string; job: string; role: 'boss' | 'worker'; complex_id: string; kok_complexes: { name: string } }
 
-/** 로그인한 직원을 찾는다. GitHub Actions 자동 점검은 이 저장소가 보낸 것만, 점검 단지에만 들어간다 */
-export async function staff(req: Request): Promise<Staff> {
+/** 로그인한 사람을 확인한다. GitHub Actions 자동 점검은 이 저장소가 보낸 것만 받는다 */
+export async function who(req: Request): Promise<{ user: string; test: false } | { user: null; test: true }> {
   const token = req.headers.get('x-kok-auth') ?? ''
   const login = (m = '로그인이 필요해요') => new Fail(401, 'LOGIN', m)
   if (!token) throw login()
@@ -26,22 +26,39 @@ export async function staff(req: Request): Promise<Staff> {
   try {
     issuer = JSON.parse(atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).iss
   } catch { /* 아래에서 거절 */ }
-  let q = db.from('kok_staff').select('id,role,complex_id,kok_complexes!inner(is_test)').eq('active', true)
   if (issuer === GITHUB) {
     const { payload } = await jwtVerify(token, githubKeys, { issuer: GITHUB, audience: 'kokjeopsu-check' }).catch(() => {
       throw login()
     })
     if (payload.repository !== 'jeong-jihyun/resident-complaint-qr-tracker' || payload.repository_owner !== 'jeong-jihyun') throw login()
-    q = q.eq('kok_complexes.is_test', true).eq('role', req.headers.get('x-kok-test-role') === 'worker' ? 'worker' : 'boss')
-  } else {
-    const { data, error } = await db.auth.getUser(token)
-    if (error || !data.user) throw login('로그인이 끝났어요. 다시 로그인해 주세요')
-    q = q.eq('user_id', data.user.id)
+    return { user: null, test: true }
   }
-  const { data, error } = await q.order('created_at').limit(1).maybeSingle()
-  if (error) throw error
-  if (!data) throw new Fail(403, 'NOT_STAFF', '초대받은 직원만 들어올 수 있어요')
-  return data as unknown as Staff
+  const { data, error } = await db.auth.getUser(token)
+  if (error || !data.user) throw login('로그인이 끝났어요. 다시 로그인해 주세요')
+  return { user: data.user.id, test: false }
+}
+
+/** 로그인한 직원을 찾는다. 자동 점검은 점검 단지에만 들어간다. 한 직원이 더 연결해 둔 로그인도 같은 직원으로 본다 */
+export async function staff(req: Request): Promise<Staff> {
+  const w = await who(req)
+  const find = () => db.from('kok_staff').select('id,name,job,role,complex_id,kok_complexes!inner(name,is_test)').eq('active', true)
+  const one = async (q: ReturnType<typeof find>) => {
+    const { data, error } = await q.order('created_at').limit(1).maybeSingle()
+    if (error) throw error
+    return data as unknown as Staff | null
+  }
+  let me: Staff | null
+  if (w.test) me = await one(find().eq('kok_complexes.is_test', true).eq('role', req.headers.get('x-kok-test-role') === 'worker' ? 'worker' : 'boss'))
+  else {
+    me = await one(find().eq('user_id', w.user))
+    if (!me) {
+      const { data, error } = await db.from('kok_staff_logins').select('staff_id').eq('user_id', w.user).maybeSingle()
+      if (error) throw error
+      if (data) me = await one(find().eq('id', data.staff_id))
+    }
+  }
+  if (!me) throw new Fail(403, 'NOT_STAFF', '초대받은 직원만 들어올 수 있어요')
+  return me
 }
 export const onlyBoss = (me: Staff) => {
   if (me.role !== 'boss') throw new Fail(403, 'FORBIDDEN', '관리소장만 할 수 있어요')

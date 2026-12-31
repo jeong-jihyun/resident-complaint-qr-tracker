@@ -1,21 +1,7 @@
-// 관리사무소 서버 함수: 직원 확인, 민원 목록과 처리, 담당자와 초대
-import { createClient } from 'npm:@supabase/supabase-js@2'
-import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5'
+// 관리사무소 서버 함수: 민원 목록과 처리, 담당자와 초대
+import { CATEGORIES, Fail, UUID, db, json, onlyBoss as boss, serve, staff, who, type Staff } from '../_shared/staff.ts'
 
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 const bucket = db.storage.from('kok-photos')
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const CATEGORIES = ['시설', '청소', '소음', '주차', '안전', '기타']
-const GITHUB = 'https://token.actions.githubusercontent.com'
-const githubKeys = createRemoteJWKSet(new URL(`${GITHUB}/.well-known/jwks`))
-
-class Fail extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message)
-  }
-}
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
 const MESSAGES: Record<string, [number, string]> = {
   FORBIDDEN: [403, '관리소장만 할 수 있어요'],
   NOT_FOUND: [404, '찾을 수 없어요. 목록을 새로 열어 주세요'],
@@ -38,40 +24,6 @@ async function run(name: string, args: Record<string, unknown>) {
   }
 }
 
-interface Staff { id: string; name: string; job: string; role: 'boss' | 'worker'; complex_id: string; kok_complexes: { name: string } }
-const COLUMNS = 'id,name,job,role,complex_id,kok_complexes!inner(name,is_test)'
-
-/** 로그인한 사람을 확인한다. GitHub Actions 자동 점검은 이 저장소가 보낸 것만, 점검 단지에만 들어간다 */
-async function who(req: Request): Promise<{ user: string | null; test: boolean }> {
-  const token = req.headers.get('x-kok-auth') ?? ''
-  if (!token) throw new Fail(401, 'LOGIN', '로그인이 필요해요')
-  let issuer = ''
-  try {
-    issuer = JSON.parse(atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).iss
-  } catch { /* 아래에서 거절 */ }
-  if (issuer === GITHUB) {
-    const { payload } = await jwtVerify(token, githubKeys, { issuer: GITHUB, audience: 'kokjeopsu-check' }).catch(() => {
-      throw new Fail(401, 'LOGIN', '로그인이 필요해요')
-    })
-    if (payload.repository !== 'jeong-jihyun/resident-complaint-qr-tracker' || payload.repository_owner !== 'jeong-jihyun') throw new Fail(401, 'LOGIN', '로그인이 필요해요')
-    return { user: null, test: true }
-  }
-  const { data, error } = await db.auth.getUser(token)
-  if (error || !data.user) throw new Fail(401, 'LOGIN', '로그인이 끝났어요. 다시 로그인해 주세요')
-  return { user: data.user.id, test: false }
-}
-async function staff(req: Request): Promise<Staff> {
-  const w = await who(req)
-  const q = db.from('kok_staff').select(COLUMNS).eq('active', true)
-  const role = req.headers.get('x-kok-test-role') === 'worker' ? 'worker' : 'boss'
-  const { data, error } = await (w.test ? q.eq('kok_complexes.is_test', true).eq('role', role) : q.eq('user_id', w.user!)).order('created_at').limit(1).maybeSingle()
-  if (error) throw error
-  if (!data) throw new Fail(403, 'NOT_STAFF', '초대받은 직원만 들어올 수 있어요')
-  return data as unknown as Staff
-}
-const boss = (me: Staff) => {
-  if (me.role !== 'boss') throw new Fail(403, 'FORBIDDEN', MESSAGES.FORBIDDEN[1])
-}
 async function sign(paths: string[]) {
   if (!paths.length) return new Map<string, string>()
   const { data } = await bucket.createSignedUrls(paths, 3600)
@@ -201,13 +153,4 @@ async function handle(route: string, req: Request) {
   throw new Fail(404, 'NOT_FOUND', '없는 주소예요')
 }
 
-Deno.serve(async (req) => {
-  const route = `${req.method} ${new URL(req.url).pathname.replace(/^\/kok-office/, '')}`
-  try {
-    return await handle(route, req)
-  } catch (e) {
-    if (e instanceof Fail) return json({ error: { code: e.code, message: e.message } }, e.status)
-    console.error(route, (e as { message?: string })?.message ?? e)
-    return json({ error: { code: 'SERVER', message: '잠시 문제가 생겼어요. 조금 뒤 다시 시도해 주세요' } }, 500)
-  }
-})
+serve('kok-office', handle)
