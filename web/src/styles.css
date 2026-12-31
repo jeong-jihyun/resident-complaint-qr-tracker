@@ -235,6 +235,23 @@ a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
 .paper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .paper.full { aspect-ratio: auto; margin-bottom: 0; }
 .paper.full img { height: auto; min-height: 200px; }
+.fv { position: relative; height: clamp(250px, calc(100dvh - 330px), 640px); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--gray); }
+.fv-pane { height: 100%; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; cursor: grab; scrollbar-width: none; }
+.fv-pane::-webkit-scrollbar { display: none; }
+.fv-pane:active { cursor: grabbing; }
+.fv-pane img { display: block; max-width: none; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+.fv-map { position: absolute; right: 10px; bottom: 10px; width: 92px; border: 2px solid #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 12px #0006; touch-action: none; cursor: pointer; }
+.fv-map.left { right: auto; left: 10px; }
+.fv-map img { display: block; width: 100%; }
+.fv-map i { position: absolute; border: 3px solid var(--btn); border-radius: 3px; box-shadow: 0 0 0 200px #0000006b; }
+.fv-zoom { position: absolute; right: 10px; top: 10px; display: grid; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 2px 12px #0004; }
+.fv-zoom button { width: 46px; height: 46px; font-size: 26px; font-weight: 600; line-height: 1; }
+.fv-zoom button + button { border-top: 1px solid var(--line); }
+.fv-zoom button:disabled { color: #9a9a9a; cursor: not-allowed; }
+.fv-dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.fv-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.fv.full { flex: 1; height: auto; min-height: 0; }
+@media (min-width: 900px) { .fv-map { width: 130px; } }
 .text-body { font-weight: 500; }
 .news-row { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .narrow { max-width: 640px; }

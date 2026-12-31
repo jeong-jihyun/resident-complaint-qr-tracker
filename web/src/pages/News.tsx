@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { FlyerViewer } from '../components/FlyerViewer'
 import { Icon } from '../components/Icon'
 import { PhotoGrid, shown } from '../components/PhotoPicker'
 import { Img } from '../components/Skeleton'
@@ -73,20 +74,26 @@ export function NewsDetail() {
       <Link className="btn line small fit" to={mart ? '/mart' : '/news'}><Icon name="back" />{mart ? '마트 소식' : '아파트 소식'}</Link>
       <div className="row wrap tags"><KindTag n={n} />{n.top && <span className="tag late">중요</span>}</div>
       <h1>{mart ? `${n.shop} ${n.title}` : n.title}</h1>
-      {(n.at || mart) && (
+      {n.at && (
         <div className="card">
           <dl className="kv">
-            {n.at && <><dt>언제</dt><dd>{timeText(n.at)}</dd></>}
+            <dt>언제</dt><dd>{timeText(n.at)}</dd>
             {n.place && <><dt>어디서</dt><dd>{n.place}</dd></>}
-            {mart && <><dt>기간</dt><dd>{dayText(n.from!)}부터 {dayText(n.to!)}까지</dd></>}
-            {mart && n.body && <><dt>가게 안내</dt><dd>{n.body}</dd></>}
           </dl>
         </div>
       )}
-      {mart ? n.photos.map((p) => <a className="paper full" key={p} href={p} target="_blank" rel="noreferrer" aria-label="전단지 크게 보기"><Img src={p} alt={`${n.shop} 전단지`} /></a>) : (
+      {mart ? n.photos.length > 0 && <FlyerViewer photos={n.photos} alt={`${n.shop} 전단지`} /> : (
         <div className="card">
           <p className="body text-body">{n.body}</p>
           {n.photos.length > 0 && <div className="after"><PhotoGrid photos={shown(n.photos)} /></div>}
+        </div>
+      )}
+      {mart && (
+        <div className="card">
+          <dl className="kv">
+            <dt>기간</dt><dd>{dayText(n.from!)}부터 {dayText(n.to!)}까지</dd>
+            {n.body && <><dt>가게 안내</dt><dd>{n.body}</dd></>}
+          </dl>
         </div>
       )}
       <p className="sub sm">{mart ? '가게에서 받은 광고예요. 가격과 재고는 가게에 확인해 주세요.' : `${n.by} · ${dayText(n.posted)}에 올림`}</p>
