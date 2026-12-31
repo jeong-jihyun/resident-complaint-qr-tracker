@@ -1,5 +1,5 @@
 /**
- * 화면이 부르는 서버 주소(/api/*). 허용한 것만 Supabase 서버 함수(kok, kok-own, kok-office, kok-setup)로 넘긴다.
+ * 화면이 부르는 서버 주소(/api/*). 허용한 것만 Supabase 서버 함수(kok, kok-own, kok-office, kok-setup, kok-news)로 넘긴다.
  * 아래 ANON 값은 공개해도 되는 열쇠다. 표에는 접근할 수 없고 서버 함수를 부를 때만 쓴다.
  */
 const TARGET = 'https://vvnbwfkmjaxgwjfrrbvk.supabase.co/functions/v1'
@@ -7,7 +7,8 @@ const ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2bmJ3ZmttamF4Z3dqZnJyYnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDM3MzMsImV4cCI6MjExMTY3OTczM30.Hgb2e79aoDSBXoOGgcxa8aG8A7DvAjTVGf5LpH6sDWU'
 const ROUTES = new Set(['GET /health', 'GET /location', 'POST /reports', 'POST /my', 'POST /report', 'POST /report/action', 'POST /own/load', 'POST /own/edit', 'POST /own/delete',
   'GET /office/me', 'GET /office/reports', 'POST /office/report', 'POST /office/assign', 'POST /office/status', 'POST /office/memo', 'GET /office/staff', 'POST /office/staff', 'POST /office/invite', 'POST /office/join',
-  'GET /setup/locations', 'POST /setup/locations', 'GET /setup/settings', 'POST /setup/settings'])
+  'GET /setup/locations', 'POST /setup/locations', 'GET /setup/settings', 'POST /setup/settings',
+  'GET /news/list', 'POST /news/send', 'GET /news/office', 'POST /news/save', 'POST /news/act'])
 const MAX_BODY = 16 * 1024 * 1024
 
 const fail = (status: number, code: string, message: string) =>
@@ -30,7 +31,7 @@ export const onRequest: PagesFunction = async ({ request }) => {
   const type = request.headers.get('Content-Type')
   if (type) headers.set('Content-Type', type)
   try {
-    const res = await fetch(TARGET + path.replace(/^\/(own|office|setup)(?=\/)|^/, (_, area) => (area ? `/kok-${area}` : '/kok')) + url.search, { method: request.method, headers, body: request.method === 'POST' ? await request.arrayBuffer() : undefined })
+    const res = await fetch(TARGET + path.replace(/^\/(own|office|setup|news)(?=\/)|^/, (_, area) => (area ? `/kok-${area}` : '/kok')) + url.search, { method: request.method, headers, body: request.method === 'POST' ? await request.arrayBuffer() : undefined })
     return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch {
     return fail(502, 'SERVER', '서버에 연결하지 못했어요. 조금 뒤 다시 시도해 주세요')

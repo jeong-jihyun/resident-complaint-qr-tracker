@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { shrinkPhoto } from '../lib/image'
+import { FLYER_SIDE, shrinkPhoto } from '../lib/image'
 import { MAX_PHOTOS, takePhotos } from '../lib/reportForm'
 import { Icon } from './Icon'
 import { Img } from './Skeleton'
+import { Straighten } from './Straighten'
 
 export interface Photo {
   id: string
@@ -93,11 +94,14 @@ interface PickerProps {
   note?: string
   /** 다른 카드 안에 넣을 때 테두리를 뺀다 */
   plain?: boolean
+  /** 종이 전단지: 크게 저장하고, 새로 넣은 사진은 네 모서리를 맞춰 펼 수 있다 */
+  flyer?: boolean
 }
 
-export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴, 차량 번호, 집 안이 보이지 않게 찍어 주세요.', plain }: PickerProps) {
+export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴, 차량 번호, 집 안이 보이지 않게 찍어 주세요.', plain, flyer }: PickerProps) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fixing, setFixing] = useState<Photo>()
 
   async function add(files: File[]) {
     const { take, message: limit } = takePhotos(photos.length, files.length)
@@ -106,7 +110,7 @@ export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴
     setBusy(true)
     for (const f of files.slice(0, take)) {
       try {
-        const blob = await shrinkPhoto(f)
+        const blob = await shrinkPhoto(f, flyer ? FLYER_SIDE : undefined)
         added.push({ id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) })
       } catch (e) {
         notes.push((e as Error).message)
@@ -115,6 +119,12 @@ export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴
     setBusy(false)
     setMessage([...new Set(notes)].join('. '))
     onChange([...photos, ...added])
+    if (flyer && added.length === 1) setFixing(added[0])
+  }
+  function fixed(p: Photo, blob: Blob) {
+    URL.revokeObjectURL(p.url)
+    onChange(photos.map((x) => (x.id === p.id ? { ...x, blob, url: URL.createObjectURL(blob) } : x)))
+    setFixing(undefined)
   }
 
   function remove(id: string) {
@@ -127,11 +137,11 @@ export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴
   return (
     <div className={plain ? '' : 'card'}>
       <div className="row between">
-        <span className="label">{title} <small>선택</small></span>
+        <span className="label">{title} {!flyer && <small>선택</small>}</span>
         <b aria-live="polite">{busy ? '넣는 중…' : `${photos.length}/${MAX_PHOTOS}장`}</b>
       </div>
       {!plain && <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요. 가까이 한 장, 멀리서 한 장이면 찾기 쉽습니다.</p>}
-      {plain && <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요.</p>}
+      {plain && <p className="sub sm gap">{flyer ? '종이 전단지를 찍거나 사진을 골라 주세요.' : '한 번에 여러 장을 고를 수 있어요.'}</p>}
       <PhotoGrid photos={photos} onRemove={remove}>
         {photos.length < MAX_PHOTOS && (
           <>
@@ -140,6 +150,12 @@ export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴
           </>
         )}
       </PhotoGrid>
+      {flyer && photos.some((p) => p.blob) && (
+        <div className="row wrap after">
+          {photos.map((p, i) => p.blob && <button type="button" key={p.id} className="btn line small" onClick={() => setFixing(p)}>{photos.length > 1 ? `${i + 1}번 사진 ` : ''}모서리 맞추기</button>)}
+        </div>
+      )}
+      {fixing?.blob && <Straighten key={fixing.url} url={fixing.url} blob={fixing.blob} onDone={(b) => fixed(fixing, b)} onClose={() => setFixing(undefined)} />}
       {message && <p className="err" role="alert">{message}</p>}
       <p className="sub sm after">{note} 촬영 위치 정보는 자동으로 지웁니다.</p>
     </div>

@@ -42,10 +42,38 @@ export async function mock(page) {
     if (path === '/memo') { r.memo = d.memo; return send(200, { ok: true }) }
     return send(404, { error: { code: 'NOT_FOUND', message: '없는 주소예요' } })
   }
+  // 소식과 마트 전단지
+  const day = (n) => new Date(Date.now() + 9 * H + n * 864e5).toISOString().slice(0, 10)
+  const flyer = (n) => 'data:image/jpeg;base64,' + readFileSync(`scripts/fixtures/flyer${n}.jpg`).toString('base64')
+  const item = (id, kind, title, more = {}) => ({ id, kind, title, body: '', photos: [], at: null, place: null, shop: null, from: null, to: null, link: null, top: false, state: 'on', ended: false, posted: `${day(-1)}T10:00:00`, ...more })
+  const news = process.env.EMPTY ? [] : [
+    item('n1', '공지', '103동 엘리베이터 2호기 점검', { top: true, body: '1월 4일 오전 10시부터 12시까지 정기 점검을 합니다. 1호기를 이용해 주세요.' }),
+    item('n2', '반상회', '1월 반상회', { at: `${day(7)}T19:00`, place: '관리동 2층 회의실', body: '이야기할 내용\n1. 지하주차장 조명 교체\n2. 분리수거장 이용 시간' }),
+    item('n3', '행사', '새해 어린이 놀이 한마당', { at: `${day(9)}T14:00`, place: '중앙 놀이터', body: '제기차기와 윷놀이를 해요. 참가비는 없습니다.', photos: [{ id: 'p3', url: 'data:image/jpeg;base64,' + readFileSync('public/photos/kids.jpg').toString('base64') }] }),
+    item('n4', '마트', '이번 주 전단지', { shop: '이마트', link: 'https://eapp.emart.com/leaflet/leafletView_EL.do' }),
+    item('n5', '마트', '새해맞이 특가', { shop: '햇살마트', from: day(1), to: day(5), body: '단지 정문 건너편, 오전 9시부터 밤 10시까지', photos: [{ id: 'p5', url: flyer(1) }] }),
+    item('n6', '마트', '주말 장보기', { shop: '새벽상회', from: day(1), to: day(3), photos: [{ id: 'p6', url: flyer(2) }] }),
+  ]
+  const newsApi = (route, url, send) => {
+    const path = url.pathname.split('/news')[1]
+    if (path === '/list') return send(200, { news: news.filter((n) => n.state === 'on' && !n.ended) })
+    if (path === '/office') return send(200, { news: [...news].sort((a, b) => (b.state === 'wait') - (a.state === 'wait')) })
+    if (path === '/act') { const { id, action } = route.request().postDataJSON(); const i = news.findIndex((n) => n.id === id); action === 'show' ? (news[i].state = 'on') : news.splice(i, 1); return send(200, { ok: true }) }
+    const raw = (route.request().postDataBuffer() ?? Buffer.from('')).toString('latin1')
+    const field = (k) => Buffer.from(raw.match(new RegExp(`name="${k}"\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`))?.[1] ?? '', 'latin1').toString('utf8')
+    const resident = path === '/send'
+    const kind = resident ? '마트' : field('kind')
+    const meet = ['반상회', '행사'].includes(kind)
+    const old = news.find((n) => n.id === field('id'))
+    const row = item(old?.id ?? `n${news.length + 10}`, kind, field('title'), { body: field('body'), top: field('top') === 'yes', state: resident ? 'wait' : 'on', at: meet ? field('at') : null, place: meet ? field('place') : null, shop: kind === '마트' ? field('shop') : null, from: kind === '마트' ? field('from') : null, to: kind === '마트' ? field('to') : null, link: field('link') || null, photos: [...(old?.photos ?? []).filter((p) => raw.includes(`\r\n${p.id}\r\n`)), ...Array(raw.split('name="photos"').length - 1).fill(0).map((_, i) => ({ id: `new${i}`, url: flyer(2) }))] })
+    old ? Object.assign(old, row) : news.unshift(row)
+    return send(200, { ok: true })
+  }
   await page.route('**/api/**', async (route) => {
     if (process.env.SLOW) await new Promise((r) => setTimeout(r, +process.env.SLOW)) // 느린 인터넷 흉내
     const url = new URL(route.request().url())
     const send = (status, json) => route.fulfill({ status, json })
+    if (url.pathname.includes('/api/news/')) return newsApi(route, url, send)
     if (url.pathname.includes('/api/office/')) return office(route, url, send)
     if (url.pathname.includes('/api/setup/')) {
       const d = route.request().method() === 'POST' ? route.request().postDataJSON() : null

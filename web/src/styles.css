@@ -39,7 +39,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .err { margin-top: 6px; color: var(--bad); font-size: 14px; font-weight: 600; }
 .label { font-weight: 700; font-size: 15px; }
 .label small { font-size: 14px; font-weight: 500; color: var(--sub); }
-input[type='text'], input[type='email'], input[type='search'], select, textarea { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; }
+input[type='text'], input[type='email'], input[type='url'], input[type='search'], select, textarea { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; }
 textarea { min-height: 120px; resize: vertical; }
 [aria-invalid='true'] { border-color: var(--bad); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -218,6 +218,60 @@ textarea.short { min-height: 84px; }
 .sticker svg { display: block; width: 100%; fill: var(--ink); }
 .sticker .place { font-size: 19px; line-height: 1.3; }
 .sticker small { font-size: 13px; }
+/* 소식 */
+.strip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; }
+.strip b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.strip .i { width: 18px; height: 18px; }
+.strip.official > span { flex: 1; min-width: 0; }
+.strip.official b, .strip.official .sub { display: block; white-space: normal; }
+.news { display: block; }
+.news h2 { margin: 8px 0 4px; font-size: 18px; }
+.news.pic { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 14px; align-items: start; }
+a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
+.when { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 15px; }
+.when .i { width: 17px; height: 17px; color: var(--btn); }
+.flyers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.flyer { padding: 10px 10px 14px; }
+.flyer h2 { margin: 8px 0 0; font-size: 17px; }
+.paper { display: block; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: 5 / 7; }
+.paper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.paper.full { aspect-ratio: auto; margin-bottom: 0; }
+.paper.full img { height: auto; min-height: 200px; }
+.fv { position: relative; height: clamp(250px, calc(100dvh - 330px), 640px); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--gray); }
+.fv-pane { height: 100%; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; cursor: grab; scrollbar-width: none; }
+.fv-pane::-webkit-scrollbar { display: none; }
+.fv-pane:active { cursor: grabbing; }
+.fv-pane img { display: block; max-width: none; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+.fv-map { position: absolute; right: 10px; bottom: 10px; width: 92px; border: 2px solid #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 12px #0006; touch-action: none; cursor: pointer; }
+.fv-map.left { right: auto; left: 10px; }
+.fv-map img { display: block; width: 100%; }
+.fv-map i { position: absolute; border: 3px solid var(--btn); border-radius: 3px; box-shadow: 0 0 0 200px #0000006b; }
+.fv-zoom { position: absolute; right: 10px; top: 10px; display: grid; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 2px 12px #0004; }
+.fv-zoom button { width: 46px; height: 46px; font-size: 26px; font-weight: 600; line-height: 1; }
+.fv-zoom button + button { border-top: 1px solid var(--line); }
+.fv-zoom button:disabled { color: #9a9a9a; cursor: not-allowed; }
+.fv-dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.fv-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.fv.full { flex: 1; height: auto; min-height: 0; }
+@media (min-width: 900px) { .fv-map { width: 130px; } }
+.text-body { font-weight: 500; }
+.news-row { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.narrow { max-width: 640px; }
+.pick.four { grid-template-columns: repeat(4, 1fr); }
+.pick.two-way { grid-template-columns: 1fr 1fr; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.tabs.six a { font-size: 12px; }
+/* 종이 전단지 펴기 */
+.fix { width: min(720px, 100vw); height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.fix[open] { display: flex; flex-direction: column; gap: 14px; }
+.fix-area { flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px; background: var(--ink); border-radius: 12px; overflow: hidden; container-type: size; }
+.fix-box { position: relative; }
+.fix-box img { display: block; max-width: 100cqw; max-height: 100cqh; user-select: none; -webkit-user-select: none; }
+.fix-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fix-box polygon { fill: #e9783526; stroke: var(--org); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.fix-box button { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.fix-box button::before { content: ''; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 5px solid var(--btn); box-shadow: 0 1px 6px #0009; }
 /* 불러오는 동안 보이는 모양. 아주 빨리 끝나면 번쩍이지 않게 조금 늦게 나타난다 */
 .sk { display: block; max-width: 100%; border-radius: 6px; }
 .sk.sk { background: linear-gradient(90deg, #ececec 30%, #f8f8f8 50%, #ececec 70%) 0 / 300% 100%; animation: sk 1.4s linear infinite; }

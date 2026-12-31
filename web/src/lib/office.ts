@@ -19,14 +19,14 @@ export const hasSession = async () => !!(await testAuth()) || !!(await auth().ge
 /** GitHub Actions 자동 점검이 넣어 주는 1회용 신분증. 서버가 진짜인지 확인하고 점검 단지만 열어 준다 */
 const testAuth = async () => sessionStorage.getItem('kok.check')
 
-async function ask<T>(path: string, init: RequestInit = {}, seconds = 30): Promise<T> {
+export async function ask<T>(path: string, init: RequestInit = {}, seconds = 30): Promise<T> {
   const test = await testAuth()
   const token = test ?? (await auth().getSession()).data.session?.access_token
   if (!token) throw new ApiError('LOGIN', '로그인이 필요해요')
   const headers = new Headers(init.headers)
   headers.set('x-kok-auth', token)
   if (test) headers.set('x-kok-test-role', sessionStorage.getItem('kok.check.role') ?? 'boss')
-  return call<T>(path.startsWith('/setup/') ? path : `/office${path}`, { ...init, headers }, seconds)
+  return call<T>(/^\/(setup|news)\//.test(path) ? path : `/office${path}`, { ...init, headers }, seconds)
 }
 const post = <T = { ok: true }>(path: string, data: unknown) => ask<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
 

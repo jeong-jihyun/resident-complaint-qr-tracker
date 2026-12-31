@@ -9,6 +9,7 @@ import { OfficeSkeleton } from './Skeleton'
 const MENU: [string, IconName, string][] = [
   ['/office', 'home', '현황'],
   ['/office/reports', 'list', '민원'],
+  ['/office/news', 'news', '소식'],
   ['/office/locations', 'qr', '위치 QR'],
   ['/office/staff', 'team', '담당자'],
   ['/office/settings', 'set', '설정'],
@@ -30,7 +31,7 @@ export function OfficeLayout() {
   const who = me.state === 'ready' ? me.data : last
   if (!who) return me.state === 'error' ? <main className="lost"><Failed {...me} /></main> : <OfficeSkeleton />
   // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
-  const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 2), MENU[4]]
+  const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 3), MENU[5]]
   if (!menu.some(([to]) => (to === '/office' ? pathname === to : pathname.startsWith(to)))) return <Navigate to="/office" replace />
   const links = menu.map(([to, icon, label]) => (
     <NavLink key={to} to={to} end={to === '/office'}>
@@ -58,7 +59,7 @@ export function OfficeLayout() {
         <main className="main stack">
           <Outlet />
         </main>
-        <nav className="tabs" aria-label="메뉴">
+        <nav className={`tabs ${menu.length > 5 ? 'six' : ''}`} aria-label="메뉴">
           {links}
         </nav>
       </div>

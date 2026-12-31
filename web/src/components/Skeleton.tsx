@@ -121,6 +121,7 @@ export function OfficeSkeleton() {
   if (['login', 'auth', 'join'].some(at)) return null
   const body = at('reports') ? <ReportsSkeleton open={/reports\/./.test(path)} />
     : at('locations') ? <><h1>위치 QR</h1><PlacesSkeleton /></>
+    : at('news') ? <><h1>소식</h1><StaffSkeleton /></>
     : at('staff') ? <><h1>담당자</h1><StaffSkeleton /></>
     : at('settings') ? <><h1>설정</h1><SettingsSkeleton /></>
     : <DashboardSkeleton />
@@ -128,9 +129,9 @@ export function OfficeSkeleton() {
     <>
       <header className="top"><Brand /><span className="sks" aria-hidden="true"><S w={92} h={14} /></span></header>
       <div className="office">
-        <div className="side sks" aria-hidden="true">{times(5).map((i) => <span className="skm" key={i}><S w={22} h={22} /><S w={64} h={14} /></span>)}</div>
+        <div className="side sks" aria-hidden="true">{times(6).map((i) => <span className="skm" key={i}><S w={22} h={22} /><S w={64} h={14} /></span>)}</div>
         <main className="main stack">{body}</main>
-        <div className="tabs" aria-hidden="true">{times(5).map((i) => <span className="skt" key={i}><S w={22} h={22} /><S w={34} h={11} /></span>)}</div>
+        <div className="tabs" aria-hidden="true">{times(6).map((i) => <span className="skt" key={i}><S w={22} h={22} /><S w={34} h={11} /></span>)}</div>
       </div>
     </>
   )

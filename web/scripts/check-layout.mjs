@@ -6,7 +6,7 @@ import { mock, signIn } from './mock.mjs'
 
 const base = process.argv[2] ?? 'http://localhost:8788'
 const sizes = [[320, 640], [390, 844], [884, 1000], [1024, 768], [1440, 900]]
-const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/s/none', '/guide', '/office', '/office/reports', ...(process.env.MOCK ? ['/office/reports/o261229-004'] : []), '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
+const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/s/none', '/guide', '/news', '/mart', '/mart/send', '/office', '/office/reports', ...(process.env.MOCK ? ['/office/reports/o261229-004', '/news/n2', '/mart/n5'] : []), '/office/news', '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
 let bad = 0
@@ -23,7 +23,7 @@ for (const [width, height] of sizes) {
     await page.goto(base + path, { waitUntil: 'networkidle' })
     const r = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - innerWidth,
-      cut: [...document.querySelectorAll('#root *')].filter((e) => !e.closest('.slides,svg') && e.getBoundingClientRect().right > innerWidth + 1).length,
+      cut: [...document.querySelectorAll('#root *')].filter((e) => !e.closest('.slides,.fv-pane,svg') && e.getBoundingClientRect().right > innerWidth + 1).length,
       broken: [...document.images].filter((i) => i.complete && !i.naturalWidth).length,
       small: [...document.querySelectorAll('button,a')].filter((e) => { const b = e.getBoundingClientRect(); return b.height && b.height < 44 && !e.closest('.top') }).length,
     }))

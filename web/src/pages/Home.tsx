@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Failed, UnknownQr } from '../components/States'
 import { HomeSkeleton } from '../components/Skeleton'
 import { usePlace } from '../lib/api'
+import { TopNotice } from './News'
 import { CATEGORIES } from '../lib/categories'
 import { save } from '../lib/storage'
 
@@ -30,6 +31,7 @@ export function Home() {
           <h2>{place.data.name}</h2>
         </div>
       </div>
+      <TopNotice token={token} />
       <h1 className="ask">어떤 불편을 알려 주시겠어요?</h1>
       <div className="chips">
         {CATEGORIES.map((c) => (
