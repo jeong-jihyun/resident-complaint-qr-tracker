@@ -7,6 +7,8 @@ export interface News {
   id: number; kind: Kind; title: string; body: string; photos: string[]
   /** 모임과 행사: 여는 때와 곳 / 마트: 가게 이름과 할인 기간 */
   at?: string; place?: string; shop?: string; from?: string; to?: string
+  /** 마트가 직접 운영하는 전단지 페이지. 있으면 사진 대신 이 주소를 연다 */
+  link?: string
   top: boolean; by: string; posted: string
 }
 const day = (n: number) => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10)
@@ -16,6 +18,7 @@ let list: News[] = [
   { id: 2, kind: '반상회', top: false, title: '1월 반상회', body: '이야기할 내용\n1. 지하주차장 조명 교체\n2. 분리수거장 이용 시간\n3. 놀이터 바닥 보수\n\n오시지 못하면 관리사무소에 의견을 남겨 주세요.', at: `${day(7)}T19:00`, place: '관리동 2층 회의실', photos: [], by: '관리사무소', posted: day(-1) },
   { id: 3, kind: '행사', top: false, title: '새해 어린이 놀이 한마당', body: '아이들과 함께 제기차기, 윷놀이를 해요. 따뜻한 옷을 입고 오세요. 참가비는 없습니다.', at: `${day(9)}T14:00`, place: '중앙 놀이터', photos: ['/photos/kids.jpg'], by: '관리사무소', posted: day(-1) },
   { id: 4, kind: '공지', top: false, title: '새해 첫날 분리수거 안내', body: '1월 1일은 수거 차가 오지 않아요. 2일부터 평소처럼 내놓아 주세요.', photos: [], by: '관리사무소', posted: day(-3) },
+  { id: 7, kind: '마트', top: false, title: '이번 주 전단지', shop: '이마트', link: 'https://eapp.emart.com/leaflet/leafletView_EL.do', body: '', photos: [], by: '관리사무소', posted: day(0) },
   { id: 5, kind: '마트', top: false, title: '새해맞이 특가', shop: '햇살마트', from: day(1), to: day(5), body: '단지 정문 건너편, 오전 9시부터 밤 10시까지. 3만 원부터 배달', photos: ['/photos/flyer1.jpg'], by: '관리사무소', posted: day(0) },
   { id: 6, kind: '마트', top: false, title: '주말 장보기', shop: '새벽상회', from: day(2), to: day(3), body: '후문 상가 1층, 오전 8시부터 저녁 8시까지', photos: ['/photos/flyer2.jpg'], by: '관리사무소', posted: day(0) },
 ]

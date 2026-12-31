@@ -39,7 +39,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .err { margin-top: 6px; color: var(--bad); font-size: 14px; font-weight: 600; }
 .label { font-weight: 700; font-size: 15px; }
 .label small { font-size: 14px; font-weight: 500; color: var(--sub); }
-input[type='text'], input[type='email'], input[type='search'], select, textarea { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; }
+input[type='text'], input[type='email'], input[type='url'], input[type='search'], select, textarea { display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; }
 textarea { min-height: 120px; resize: vertical; }
 [aria-invalid='true'] { border-color: var(--bad); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
@@ -222,6 +222,8 @@ textarea.short { min-height: 84px; }
 .strip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; }
 .strip b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .strip .i { width: 18px; height: 18px; }
+.strip.official > span { flex: 1; min-width: 0; }
+.strip.official b, .strip.official .sub { display: block; white-space: normal; }
 .news { display: block; }
 .news h2 { margin: 8px 0 4px; font-size: 18px; }
 .news.pic { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 14px; align-items: start; }
@@ -256,6 +258,7 @@ a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
 .news-row { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .narrow { max-width: 640px; }
 .pick.four { grid-template-columns: repeat(4, 1fr); }
+.pick.two-way { grid-template-columns: 1fr 1fr; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
 .tabs.six a { font-size: 12px; }

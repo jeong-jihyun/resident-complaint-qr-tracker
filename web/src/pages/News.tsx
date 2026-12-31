@@ -42,11 +42,20 @@ export function NewsList() {
 }
 
 export function MartList() {
-  const rows = useNews().filter((n) => n.kind === '마트' && !ended(n)).sort(order)
+  const all = useNews().filter((n) => n.kind === '마트' && !ended(n)).sort(order)
+  const rows = all.filter((n) => !n.link)
+  const links = all.filter((n) => n.link)
   return (
     <>
       <h1>마트 소식</h1>
-      <p className="sub">가까운 가게의 할인 전단지예요. 끝난 할인은 저절로 내려갑니다.</p>
+      {links.length > 0 && <h2>대형마트 전단지</h2>}
+      {links.map((n) => (
+        <a className="card strip official" key={n.id} href={n.link} target="_blank" rel="noreferrer">
+          <span><b>{n.shop} {n.title}</b><span className="sub sm">{n.shop} 공식 페이지가 새 창으로 열려요</span></span><Icon name="next" />
+        </a>
+      ))}
+      <h2>동네 가게 전단지</h2>
+      <p className="sub">끝난 할인은 저절로 내려갑니다.</p>
       <div className="flyers">
         {rows.map((n) => (
           <Link className="card flyer" key={n.id} to={`/mart/${n.id}`}>
@@ -57,7 +66,7 @@ export function MartList() {
           </Link>
         ))}
       </div>
-      {!rows.length && <div className="card empty">지금은 진행 중인 할인이 없어요.</div>}
+      {!rows.length && <div className="card empty">지금은 진행 중인 동네 할인이 없어요.</div>}
       <p className="sub sm">가격과 재고는 가게마다 바뀔 수 있어요. 가게에 확인해 주세요.</p>
     </>
   )
