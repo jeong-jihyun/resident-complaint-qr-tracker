@@ -171,3 +171,4 @@ dialog::backdrop { background: #000000a6; }
 .pick input { position: absolute; opacity: 0; }
 .pick label:has(:checked) { border: 2px solid var(--btn); background: var(--soft); color: #8f3808; }
 .pick label:has(:focus-visible) { outline: 3px solid var(--org); outline-offset: 2px; }
+.stack > dialog { margin: auto; }
