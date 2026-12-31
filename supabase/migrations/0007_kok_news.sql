@@ -51,50 +51,8 @@ language sql stable set search_path = '' as $$
   ) t
 $$;
 
--- 새로 올리기와 고치기를 한 번에. p_me가 없으면 입주민이 보낸 전단지. 지워진 사진 주소를 돌려준다
-create function public.kok_news_save(p_me uuid, p_complex uuid, p_id uuid, p_new boolean, p_client uuid, p jsonb, p_keep uuid[], p_paths text[])
-returns table (code text, removed text[]) language plpgsql set search_path = '' as $$
-declare v_removed text[] := '{}'; v_kept int := 0;
-begin
-  if p_new then
-    if exists (select 1 from public.kok_news n where n.client_key = p_client) then return query select 'SAME'::text, '{}'::text[]; return; end if;
-    if p_me is null and (select count(*) from public.kok_news n where n.complex_id = p_complex and n.state = 'wait') >= 50 then return query select 'FULL'::text, '{}'::text[]; return; end if;
-    insert into public.kok_news (id, complex_id, kind, title, body, held_at, place, shop, starts, ends, link, is_top, state, staff_id, client_key)
-      values (p_id, p_complex, p->>'kind', p->>'title', p->>'body', (p->>'at')::timestamp, p->>'place', p->>'shop', (p->>'from')::date, (p->>'to')::date, p->>'link',
-        (p->>'top')::boolean, case when p_me is null then 'wait' else 'on' end, p_me, p_client);
-  else
-    perform 1 from public.kok_news n where n.id = p_id and n.complex_id = p_complex for update;
-    if not found then return query select 'NOT_FOUND'::text, '{}'::text[]; return; end if;
-    select count(*) into v_kept from public.kok_news_photos f where f.news_id = p_id and f.id = any(p_keep);
-    if v_kept + cardinality(p_paths) > 10 then return query select 'TOO_MANY'::text, '{}'::text[]; return; end if;
-    update public.kok_news set kind = p->>'kind', title = p->>'title', body = p->>'body', held_at = (p->>'at')::timestamp, place = p->>'place', shop = p->>'shop',
-      starts = (p->>'from')::date, ends = (p->>'to')::date, link = p->>'link', is_top = (p->>'top')::boolean where id = p_id;
-    with gone as (delete from public.kok_news_photos f where f.news_id = p_id and not (f.id = any(p_keep)) returning f.path)
-      select coalesce(array_agg(g.path), '{}') into v_removed from gone g;
-    update public.kok_news_photos f set sort = array_position(p_keep, f.id) where f.news_id = p_id;
-  end if;
-  insert into public.kok_news_photos (news_id, path, sort) select p_id, u.path, (100 + u.ord)::smallint from unnest(p_paths) with ordinality as u(path, ord);
-  return query select 'OK'::text, v_removed;
-end $$;
-
--- 보이기와 지우기
-create function public.kok_news_act(p_complex uuid, p_id uuid, p_action text) returns table (code text, removed text[])
-language plpgsql set search_path = '' as $$
-declare v_removed text[] := '{}';
-begin
-  perform 1 from public.kok_news n where n.id = p_id and n.complex_id = p_complex for update;
-  if not found then return query select 'NOT_FOUND'::text, '{}'::text[]; return; end if;
-  if p_action = 'show' then update public.kok_news set state = 'on' where id = p_id;
-  else
-    select coalesce(array_agg(f.path), '{}') into v_removed from public.kok_news_photos f where f.news_id = p_id;
-    delete from public.kok_news where id = p_id;
-  end if;
-  return query select 'OK'::text, v_removed;
-end $$;
-
-do $$ declare f text; begin
-  foreach f in array array['kok_news_ended(public.kok_news)','kok_news_list(uuid,boolean)','kok_news_save(uuid,uuid,uuid,boolean,uuid,jsonb,uuid[],text[])','kok_news_act(uuid,uuid,text)'] loop
-    execute format('revoke all on function public.%s from public, anon, authenticated', f);
-    execute format('grant execute on function public.%s to service_role', f);
-  end loop;
-end $$;
+-- 올리기, 고치기, 지우기는 서버 함수 kok-news가 한다
+revoke all on function public.kok_news_ended(public.kok_news) from public, anon, authenticated;
+revoke all on function public.kok_news_list(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.kok_news_ended(public.kok_news) to service_role;
+grant execute on function public.kok_news_list(uuid, boolean) to service_role;

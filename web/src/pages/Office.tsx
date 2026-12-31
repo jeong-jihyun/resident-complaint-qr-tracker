@@ -87,7 +87,7 @@ export function Settings() {
           <h2>서비스 상태</h2>
           <dl className="kv after">
             <dt>서버와 저장소</dt><dd aria-live="polite">{server}</dd>
-            <dt>개발 단계</dt><dd>5단계 / 6단계</dd>
+            <dt>개발 단계</dt><dd>6단계 / 8단계</dd>
           </dl>
         </div>
       </div>
@@ -152,7 +152,7 @@ function ComplexForm({ first }: { first: Setup }) {
             <select id="c-keep" value={d.keep} onChange={(e) => set({ keep: +e.target.value })}>
               {[30, 90, 180].map((n) => <option key={n} value={n}>{n}일 뒤 지우기</option>)}
             </select>
-            <p className="sub sm after">동·호수, 이메일, 사진을 지우는 시점이에요. 자동으로 지우는 기능은 6단계에서 켜집니다.</p>
+            <p className="sub sm after">동·호수, 이메일, 사진을 지우는 시점이에요. 자동으로 지우는 기능은 7단계에서 켜집니다.</p>
           </div>
         </div>
       </div>

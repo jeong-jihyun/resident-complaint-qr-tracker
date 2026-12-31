@@ -35,10 +35,43 @@ async function drop(paths: string[] | null) {
   const { error } = await bucket.remove(paths)
   if (error) console.error('사진 지우기 실패', paths.length, error.message)
 }
-function check(code: string) {
-  if (code === 'OK' || code === 'SAME') return
-  const [status, message] = CODES[code] ?? [500, '처리하지 못했어요']
-  throw new Fail(status, code, message)
+const stop = (code: string) => new Fail(CODES[code][0], code, CODES[code][1])
+
+/** 새 소식을 넣는다. 사진까지 다 들어가지 않으면 처음부터 없던 것으로 한다 */
+async function insert(row: Record<string, unknown>, paths: string[]) {
+  const { error } = await db.from('kok_news').insert(row)
+  if (error?.code === '23505') return false // 같은 것을 두 번 보냄
+  if (error) throw error
+  const { error: e } = paths.length ? await db.from('kok_news_photos').insert(paths.map((path, i) => ({ news_id: row.id, path, sort: i }))) : { error: null }
+  if (e) {
+    await db.from('kok_news').delete().eq('id', row.id as string)
+    throw e
+  }
+  return true
+}
+/** 고친다. 새 사진을 먼저 넣고, 빠진 사진은 마지막에 지운다 */
+async function update(id: string, complex: string, row: Record<string, unknown>, keep: string[], paths: string[]) {
+  const { data, error } = await db.from('kok_news').select('id,kok_news_photos(id,path)').eq('id', id).eq('complex_id', complex).maybeSingle()
+  if (error) throw error
+  if (!data) throw stop('NOT_FOUND')
+  const old = data.kok_news_photos as { id: string; path: string }[]
+  const kept = keep.filter((k) => old.some((o) => o.id === k))
+  if (kept.length + paths.length > 10) throw stop('TOO_MANY')
+  if (paths.length) {
+    const { error: e } = await db.from('kok_news_photos').insert(paths.map((path, i) => ({ news_id: id, path, sort: 100 + i })))
+    if (e) throw e
+  }
+  const { error: e } = await db.from('kok_news').update(row).eq('id', id).eq('complex_id', complex)
+  if (e) {
+    if (paths.length) await db.from('kok_news_photos').delete().in('path', paths)
+    throw e
+  }
+  await Promise.all(kept.map((k, i) => db.from('kok_news_photos').update({ sort: i }).eq('id', k)))
+  const gone = old.filter((o) => !kept.includes(o.id))
+  if (gone.length) {
+    await db.from('kok_news_photos').delete().in('id', gone.map((g) => g.id))
+    await drop(gone.map((g) => g.path))
+  }
 }
 
 async function save(req: Request, form: FormData, complex: string, me: string | null) {
@@ -87,6 +120,9 @@ async function save(req: Request, form: FormData, complex: string, me: string | 
     const who = [...new Uint8Array(digest)].slice(0, 16).map((n) => n.toString(16).padStart(2, '0')).join('')
     const { data: ok, error } = await db.rpc('kok_allow', { p_who: 'news:' + who, p_max: 5, p_minutes: 60 })
     if (error) throw error
+    const { count, error: e } = await db.from('kok_news').select('id', { count: 'exact', head: true }).eq('complex_id', complex).eq('state', 'wait')
+    if (e) throw e
+    if ((count ?? 0) >= 50) throw stop('FULL')
     if (!ok) throw new Fail(429, 'TOO_MANY', '짧은 시간에 너무 많이 보냈어요. 잠시 뒤 다시 시도해 주세요')
   }
   const id = old ?? crypto.randomUUID()
@@ -94,14 +130,12 @@ async function save(req: Request, form: FormData, complex: string, me: string | 
   const sent = await Promise.all(photos.map((p, i) => bucket.upload(paths[i], p, { contentType: 'image/jpeg', cacheControl: '86400' })))
   try {
     if (sent.some((s) => s.error)) throw new Fail(502, 'PHOTO_SAVE', '사진을 저장하지 못했어요. 다시 시도해 주세요')
-    const { data, error } = await db.rpc('kok_news_save', {
-      p_me: me, p_complex: complex, p_id: id, p_new: !old, p_client: client, p_keep: keep, p_paths: paths,
-      p: { kind, title, body, at: meet ? text('at') : null, place: meet ? place : null, shop: mart ? shop : null, from: mart && !link ? text('from') : null, to: mart && !link ? text('to') : null, link: link || null, top: !!me && !mart && text('top') === 'yes' },
-    })
-    if (error) throw error
-    check(data[0].code)
-    if (data[0].code === 'SAME') await drop(paths)
-    else await drop(data[0].removed)
+    const row = {
+      kind, title, body, held_at: meet ? text('at') : null, place: meet ? place : null, shop: mart ? shop : null, starts: mart && !link ? text('from') : null, ends: mart && !link ? text('to') : null,
+      link: link || null, is_top: !!me && !mart && text('top') === 'yes',
+    }
+    if (old) await update(old, complex, row, keep, paths)
+    else if (!(await insert({ ...row, id, complex_id: complex, state: me ? 'on' : 'wait', staff_id: me, client_key: client }, paths))) await drop(paths)
   } catch (e) {
     await drop(paths)
     throw e
@@ -125,10 +159,19 @@ serve('kok-news', async (route, req) => {
   if (route === 'POST /act') {
     const input = (await req.json().catch(() => null)) ?? {}
     if (typeof input.id !== 'string' || !UUID.test(input.id) || !['show', 'remove'].includes(input.action)) throw new Fail(400, 'BAD_REQUEST', '보낸 내용을 읽지 못했어요')
-    const { data, error } = await db.rpc('kok_news_act', { p_complex: me.complex_id, p_id: input.id, p_action: input.action })
+    const mine = db.from('kok_news')
+    if (input.action === 'show') {
+      const { data, error } = await mine.update({ state: 'on' }).eq('id', input.id).eq('complex_id', me.complex_id).select('id')
+      if (error) throw error
+      if (!data.length) throw stop('NOT_FOUND')
+      return json({ ok: true })
+    }
+    const { data, error } = await mine.select('id,kok_news_photos(path)').eq('id', input.id).eq('complex_id', me.complex_id).maybeSingle()
     if (error) throw error
-    check(data[0].code)
-    await drop(data[0].removed)
+    if (!data) throw stop('NOT_FOUND')
+    const { error: e } = await db.from('kok_news').delete().eq('id', data.id)
+    if (e) throw e
+    await drop((data.kok_news_photos as { path: string }[]).map((p) => p.path))
     return json({ ok: true })
   }
   throw new Fail(404, 'NOT_FOUND', '없는 주소예요')
