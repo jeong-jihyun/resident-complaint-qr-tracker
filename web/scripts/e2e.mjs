@@ -112,18 +112,18 @@ if (!MOCK) {
   assert.equal(await worker.locator('#assignee').count(), 0)
   ok('담당자: 맡은 민원만, 동까지만 보이고 배정은 못 함')
 }
-await worker.getByRole('button', { name: '처리 중', exact: true }).click()
+await worker.locator('.act').getByRole('button', { name: '처리 중', exact: true }).click()
 await worker.getByRole('button', { name: '처리 중으로 저장' }).click()
 await staffSee(worker, ['처리 중', '배정됨', '접수됨'])
 if (!MOCK) {
   // 관리소장이 예전 화면을 열어 둔 채 다른 상태로 바꾸려는 경우
-  await boss.getByRole('button', { name: '보류', exact: true }).click()
+  await boss.locator('.act').getByRole('button', { name: '보류', exact: true }).click()
   await boss.fill('#notice', '늦게 누름')
   await boss.getByRole('button', { name: '보류로 저장' }).click()
   await boss.getByText('그사이 상태가 바뀌었어요').waitFor()
   ok('두 사람이 동시에 바꾸면 나중 사람에게 알려 줌')
 }
-await worker.getByRole('button', { name: '완료', exact: true }).click()
+await worker.locator('.act').getByRole('button', { name: '완료', exact: true }).click()
 await worker.getByRole('button', { name: '완료로 저장' }).click()
 await worker.getByText('한 줄 적어 주세요').waitFor()
 await worker.fill('#notice', '버튼 부품을 교체했어요')

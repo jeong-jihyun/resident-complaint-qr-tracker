@@ -3,6 +3,7 @@ import { signIn } from '../mock.mjs';
 import { b, btn, go, p, sheet, shot } from './lib.mjs';
 mkdirSync(process.argv[2] ?? 'guide', { recursive: true });
 const link = (n) => p.getByRole('link', { name: n, exact: true });
+const pill = (n) => p.locator('.act .pill', { hasText: n });
 const tab = (n) => p.locator('.tabs').getByRole('link', { name: n, exact: true });
 
 await go('/guide');
@@ -22,12 +23,12 @@ await btn('배정').click(); await p.locator('.note[role=status]').waitFor(); aw
 await shot('배정했다는 안내와 함께 ‘배정됨’으로 바뀌어요', [['보기', p.locator('.note[role=status]')]]);
 await sheet('4단계_테스트2_배정', '테스트 2. 담당자 배정하기');
 
-await shot('이어서 아래로 내려 ‘처리 중’ ①, ‘처리 중으로 저장’ ②를 누르세요', [[1, btn('처리 중')]]);
-await btn('처리 중').click();
-await shot('버튼 글자가 바뀌면 ②를 누르세요', [[2, btn('처리 중으로 저장')]]);
-await btn('처리 중으로 저장').click(); await btn('완료').waitFor(); await btn('완료').click();
+await shot('이어서 아래로 내려 ‘상태 바꾸기’의 ‘처리 중’ ①을 누르세요', [[1, pill('처리 중')]]);
+await pill('처리 중').click();
+await shot('아래 버튼이 ‘처리 중으로 저장’ ②로 바뀌면 누르세요', [[2, btn('처리 중으로 저장')]]);
+await btn('처리 중으로 저장').click(); await pill('완료').waitFor(); await pill('완료').click();
 await p.fill('#notice', '차를 옮기고 안내문을 붙였어요');
-await shot('다시 내려와 ‘완료’ ③을 고르고, 안내 ④를 적으세요', [[3, btn('완료')], [4, p.locator('#notice')]]);
+await shot('다시 내려와 ‘완료’ ③을 고르고, 안내 ④를 적으세요', [[3, pill('완료')], [4, p.locator('#notice')]]);
 await p.locator('.act input[type=file]').last().setInputFiles('public/photos/garden.jpg'); await p.getByText('1/10장').waitFor();
 await shot('처리 사진을 넣고 ‘완료로 저장’ ⑤를 누르세요', [[5, btn('완료로 저장')]]);
 await btn('완료로 저장').click(); await p.locator('.timeline li').nth(3).waitFor();

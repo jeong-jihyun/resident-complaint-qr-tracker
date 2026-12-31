@@ -61,7 +61,7 @@ export function Reports() {
         )}
         {current && (
           <Panel key={`${current.id}`} row={current} version={version} back={`/office/reports${query}`} notice={notice}
-            onChange={(text) => { setNotice(text); setVersion(version + 1) }} />
+            onChange={(text) => { setNotice(text); setVersion(version + 1); scrollTo(0, 0) }} />
         )}
       </section>
     </div>
