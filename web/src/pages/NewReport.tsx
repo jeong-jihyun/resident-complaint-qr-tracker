@@ -1,19 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PhotoGrid, PhotoPicker, type Photo } from '../components/PhotoPicker'
 import { isCategory } from '../lib/categories'
-import { DEMO_LOCATION } from '../lib/paths'
+import { Failed, Loading, UnknownQr } from '../components/States'
+import { ApiError, sendReport, usePlace, type Place } from '../lib/api'
+import { addMyToken, load, save } from '../lib/storage'
 import { MAX_TEXT, emptyForm, validateStep, type FormErrors, type ReportForm } from '../lib/reportForm'
 
+/** 카메라를 쓰는 동안 휴대폰이 화면을 새로 열어도 적은 글이 남게 이 탭에만 잠시 둔다 */
+interface Draft {
+  form: ReportForm
+  clientKey: string
+}
+const newDraft = (): Draft => ({ form: emptyForm, clientKey: crypto.randomUUID() })
+
 export function NewReport() {
-  const { token } = useParams()
+  const token = useParams().token!
+  const place = usePlace(token)
+  if (place.state === 'loading') return <Loading what="위치를" />
+  if (place.state === 'error') return place.error.code === 'LOCATION_NOT_FOUND' ? <UnknownQr /> : <Failed {...place} />
+  return <Form token={token} place={place.data} />
+}
+
+function Form({ token, place }: { token: string; place: Place }) {
   const type = useSearchParams()[0].get('type')
   const go = useNavigate()
   const [step, setStep] = useState<1 | 2>(1)
-  const [form, setForm] = useState<ReportForm>(emptyForm)
+  const draftKey = `draft.${token}`
+  const [draft] = useState(() => load(draftKey, newDraft(), true))
+  const [form, setForm] = useState<ReportForm>({ ...emptyForm, ...draft.form })
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const done = useRef(false)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [errors, setErrors] = useState<FormErrors>({})
+  useEffect(() => {
+    if (!done.current) save(draftKey, { form, clientKey: draft.clientKey }, true)
+  }, [draftKey, form, draft])
   if (!isCategory(type)) return <Navigate to={`/r/${token}`} replace />
 
   const set = (patch: Partial<ReportForm>) => {
@@ -31,12 +55,31 @@ export function NewReport() {
     setErrors(e)
     if (!Object.keys(e).length) move(2)
   }
+  async function send() {
+    const e = validateStep(2, form)
+    setErrors(e)
+    if (Object.keys(e).length || sending) return
+    setSending(true)
+    setSendError('')
+    try {
+      const r = await sendReport({ location: token, category: type!, form, photos: photos.map((p) => p.blob), clientKey: draft.clientKey })
+      done.current = true
+      save(draftKey, null, true)
+      photos.forEach((p) => URL.revokeObjectURL(p.url))
+      const kept = addMyToken(r.token)
+      go(`/r/${token}/done`, { replace: true, state: { no: r.no, createdAt: r.createdAt, location: place.name, category: type, photoCount: photos.length, kept } })
+      scrollTo(0, 0)
+    } catch (x) {
+      setSendError(x instanceof ApiError ? x.message : '보내지 못했어요. 다시 시도해 주세요')
+      setSending(false)
+    }
+  }
   const err = (k: keyof FormErrors) => errors[k] && <p className="err" id={`${k}-err`} role="alert">{errors[k]}</p>
 
   return (
     <>
       <div className="row between">
-        <button className="btn line small" onClick={() => (step === 2 ? move(1) : go(`/r/${token}`))}>
+        <button className="btn line small" disabled={sending} onClick={() => (step === 2 ? move(1) : go(`/r/${token}`))}>
           <Icon name="back" />
           이전
         </button>
@@ -52,7 +95,7 @@ export function NewReport() {
           <div className="card row between">
             <div>
               <span className="sub sm">접수 위치</span>
-              <h3>{DEMO_LOCATION.name}</h3>
+              <h3>{place.name}</h3>
             </div>
             <div>
               <span className="sub sm">유형</span>
@@ -84,7 +127,7 @@ export function NewReport() {
           <h1>마지막으로 확인해 주세요</h1>
           <div className="card">
             <dl className="kv">
-              <dt>위치</dt><dd>{DEMO_LOCATION.name}</dd>
+              <dt>위치</dt><dd>{place.name}</dd>
               <dt>유형</dt><dd>{type}</dd>
               <dt>내용</dt><dd>{form.text}</dd>
               <dt>사진</dt><dd>{photos.length ? `${photos.length}장` : '없음'}</dd>
@@ -110,14 +153,20 @@ export function NewReport() {
               <b>안내를 확인했어요</b>
             </label>
           </div>
-          <div className="note">
-            <Icon name="info" />
-            <div>
-              <b>접수 저장은 다음 단계에서 열립니다.</b>
-              <br />지금 적은 내용과 사진은 어디에도 보내지 않아요.
+          {err('agreed')}
+          {sendError && (
+            <div className="note red" role="alert">
+              <Icon name="warn" />
+              <div>
+                <b>접수하지 못했어요</b>
+                <br />
+                {sendError}. 적은 내용은 그대로 있어요.
+              </div>
             </div>
-          </div>
-          <button className="btn full" disabled>접수하기</button>
+          )}
+          <button className="btn full" onClick={send} disabled={sending} aria-live="polite">
+            {sending ? (photos.length ? `사진 ${photos.length}장과 함께 보내는 중…` : '보내는 중…') : sendError ? '다시 보내기' : '접수하기'}
+          </button>
         </>
       )}
     </>

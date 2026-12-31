@@ -2,11 +2,13 @@
 // 쓰기: node scripts/guide/stageN.mjs <저장 폴더> [주소]  (먼저 npm run build && npx wrangler pages dev dist --port 8788)
 // 다른 프로젝트에 옮길 때는 ready(화면이 다 떴는지 볼 요소)와 sheet의 배경색만 바꾼다
 import { chromium } from 'playwright-core';
+import { mock } from '../mock.mjs';
 const out = process.argv[2] ?? 'guide';
 export const base = process.argv[3] ?? 'http://localhost:8788';
 export const b = await chromium.launch({ ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }), args: ['--lang=ko-KR'], env: { ...process.env, LANGUAGE: 'ko_KR', LANG: 'ko_KR.UTF-8' } });
 export const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 export const p = await c.newPage();
+if (process.env.MOCK) await mock(p);
 export const btn = (n, o) => p.getByRole('button', { name: n, ...o });
 const ready = 'h1';
 export const go = async (u) => { await p.goto(base + u); await p.locator(ready).first().waitFor(); await p.waitForTimeout(1000); };

@@ -100,6 +100,18 @@ dialog::backdrop { background: #000000a6; }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 24px; bottom: 0; width: 2px; background: var(--line); }
 .lost { max-width: 440px; margin: 0 auto; padding: 64px 20px; }
 
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--gray); color: #3a3a3a; white-space: nowrap; }
+.tag svg.i { width: 14px; height: 14px; stroke-width: 2.4; }
+.tag.work { background: var(--soft); color: #a3400a; }
+.tag.done { background: #e8f3ef; color: #1f6350; }
+.tag.hold { background: #fbf1e2; color: #8a5216; }
+.item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: start; padding: 13px; }
+.item h2 { margin: 6px 0 2px; font-size: 17px; }
+.item .sm { margin-top: 4px; }
+.thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--gray); color: var(--sub); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb b { position: absolute; right: 5px; bottom: 5px; padding: 1px 7px; border-radius: 99px; background: #1f1f1fd9; color: #fff; font-size: 12px; }
+
 /* 관리사무소 */
 .office .main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 100px; }
 .side { display: none; }
@@ -124,6 +136,7 @@ dialog::backdrop { background: #000000a6; }
   .dots { right: 24px; bottom: 40px; }
   .pane, .home .pane { margin: 0 auto; padding: 40px 36px 60px; }
   .home .pane .loc { border-color: var(--line); box-shadow: var(--sh); }
+  .item { grid-template-columns: 112px minmax(0, 1fr); }
   .resident .tabs { position: static; margin-bottom: 24px; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--sh); overflow: hidden; }
   .resident .tabs a { flex-direction: row; gap: 8px; min-height: 52px; font-size: 15px; }
 }

@@ -1,0 +1,54 @@
+name: 배포 점검
+# stage-N 미리보기나 main 배포가 끝나면 실제 주소를 눌러 저장까지 확인한다
+on:
+  push:
+    branches: ['stage-*', main]
+    paths: ['web/**', 'supabase/**', '.github/workflows/check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    env:
+      BASE: ${{ github.ref_name == 'main' && 'https://resident-complaint-qr-tracker.pages.dev' || format('https://{0}.resident-complaint-qr-tracker.pages.dev', github.ref_name) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Cloudflare 배포가 끝나기를 기다림
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name=="Cloudflare Pages") | .conclusion')
+            [ "$r" = success ] && sleep 5 && exit 0
+            [ "$r" = failure ] && exit 1
+            sleep 10
+          done
+          exit 1
+      - name: 실제 주소에서 접수부터 내 민원까지
+        run: npm run e2e -- "$BASE"
+      - name: 화면 크기 점검
+        run: npm run check:layout -- "$BASE"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: web/shots
+          retention-days: 7
+          if-no-files-found: ignore

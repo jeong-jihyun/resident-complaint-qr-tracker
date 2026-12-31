@@ -1,15 +1,75 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { DEMO_PATH } from '../lib/paths'
+import { Failed, Loading, Status } from '../components/States'
+import { fetchMine, useLoad, when } from '../lib/api'
+import { isCategory } from '../lib/categories'
+import { DEMO_PATH, reportPath } from '../lib/paths'
+import { myTokens } from '../lib/storage'
+
+interface DoneState {
+  no: string
+  createdAt: string
+  location: string
+  category: string
+  photoCount: number
+  kept: boolean
+}
+
+export function Done() {
+  const r = useLocation().state as DoneState | null
+  if (!r?.no) return <Navigate to="/my" replace />
+  return (
+    <>
+      <h1>접수했어요</h1>
+      <p>관리사무소에서 내용을 확인할 예정입니다.</p>
+      <div className="card">
+        <dl className="kv">
+          <dt>접수번호</dt><dd>{r.no}</dd>
+          <dt>위치</dt><dd>{r.location}</dd>
+          <dt>유형</dt><dd>{r.category}</dd>
+          <dt>사진</dt><dd>{r.photoCount ? `${r.photoCount}장` : '없음'}</dd>
+          <dt>접수 시각</dt><dd>{when(r.createdAt)}</dd>
+        </dl>
+      </div>
+      <p className="sub">
+        {r.kept ? '이 휴대폰의 ‘내 민원’에서 다시 볼 수 있어요.' : '이 브라우저는 저장이 막혀 있어 ‘내 민원’에 남지 않아요. 접수번호를 적어 두세요.'}
+      </p>
+      <Link className="btn full" to="/my">내 민원 보기</Link>
+      <Link className="btn line full" to={reportPath()}>하나 더 접수하기</Link>
+    </>
+  )
+}
 
 export function MyReports() {
+  const tokens = myTokens()
+  const mine = useLoad(`mine:${tokens.join()}`, () => (tokens.length ? fetchMine(tokens) : Promise.resolve([])))
   return (
     <>
       <h1>내 민원</h1>
-      <div className="card stack">
-        <p>아직 접수한 민원이 없어요. 공용공간의 QR을 찍어 접수하면 여기에 보입니다.</p>
-        <Link className="btn full" to={DEMO_PATH}>민원 접수하기</Link>
-      </div>
+      <p className="sub">이 휴대폰에서 접수한 민원이에요.</p>
+      {mine.state === 'loading' && <Loading what="내 민원을" />}
+      {mine.state === 'error' && <Failed {...mine} />}
+      {mine.state === 'ready' &&
+        mine.data.map((r) => (
+          <article className="card item" key={r.no}>
+            <div className="thumb">
+              {r.photo ? <img src={r.photo} alt={`${r.location} 접수 사진`} loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
+              {r.photoCount > 1 && <b>{r.photoCount}장</b>}
+            </div>
+            <div>
+              <Status value={r.status} />
+              <h2>{r.location}</h2>
+              <p className="sub">{r.text}</p>
+              <p className="sub sm">{r.no} · {when(r.createdAt)}</p>
+            </div>
+          </article>
+        ))}
+      {mine.state === 'ready' && !mine.data.length && (
+        <div className="card stack">
+          <p>아직 접수한 민원이 없어요. 공용공간의 QR을 찍어 접수하면 여기에 보입니다.</p>
+          <Link className="btn full" to={reportPath()}>민원 접수하기</Link>
+        </div>
+      )}
     </>
   )
 }

@@ -10,7 +10,7 @@ export function Dashboard() {
       <div className="tiles">
         {['목표 시간 넘음', '담당자 없음', '처리 중', '최근 완료'].map((t) => (
           <div className="tile" key={t}>
-            <b>0건</b>
+            <b>–</b>
             <span>{t}</span>
           </div>
         ))}
@@ -18,14 +18,14 @@ export function Dashboard() {
       <div className="two">
         <section>
           <h2>처리할 순서</h2>
-          <Empty>아직 접수된 민원이 없어요.</Empty>
+          <Empty>접수된 민원은 4단계에서 직원 로그인을 만든 뒤 여기에 보입니다.</Empty>
         </section>
         <section className="card">
           <h2>유형별 접수</h2>
           {CATEGORIES.map((c) => (
             <div className="row between line-row" key={c}>
               <span>{c}</span>
-              <b>0건</b>
+              <b>–</b>
             </div>
           ))}
         </section>
@@ -39,7 +39,7 @@ export function Reports() {
     <div className="split">
       <section className="stack">
         <h1>민원</h1>
-        <Empty>접수된 민원이 없어요. QR로 들어온 민원이 여기에 쌓입니다.</Empty>
+        <Empty>QR로 들어온 민원은 개인정보가 있어, 4단계에서 직원 로그인을 만든 뒤 여기에 보입니다.</Empty>
       </section>
       <section className="detail">
         <Empty>민원을 고르면 내용이 여기에 보여요.</Empty>
@@ -83,8 +83,8 @@ export function Settings() {
         <h2>서비스 상태</h2>
         <dl className="kv after">
           <dt>화면</dt><dd>정상</dd>
-          <dt>서버</dt><dd aria-live="polite">{server}</dd>
-          <dt>개발 단계</dt><dd>1단계 / 6단계</dd>
+          <dt>서버와 저장소</dt><dd aria-live="polite">{server}</dd>
+          <dt>개발 단계</dt><dd>2단계 / 6단계</dd>
         </dl>
       </div>
     </>

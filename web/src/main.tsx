@@ -9,7 +9,7 @@ import { DEMO_PATH } from './lib/paths'
 import { Home } from './pages/Home'
 import { NewReport } from './pages/NewReport'
 import { Dashboard, Locations, Reports, Settings, Staff } from './pages/Office'
-import { Guide, MyReports, NotFound } from './pages/Resident'
+import { Done, Guide, MyReports, NotFound } from './pages/Resident'
 
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to={DEMO_PATH} replace /> },
@@ -18,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/r/:token', element: <Home /> },
       { path: '/r/:token/new', element: <NewReport /> },
+      { path: '/r/:token/done', element: <Done /> },
       { path: '/my', element: <MyReports /> },
       { path: '/guide', element: <Guide /> },
     ],

@@ -1,18 +1,32 @@
+import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { Failed, Loading, UnknownQr } from '../components/States'
+import { usePlace } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
-import { DEMO_LOCATION } from '../lib/paths'
+import { save } from '../lib/storage'
 
 export function Home() {
   const go = useNavigate()
-  const { token } = useParams()
+  const token = useParams().token!
+  const place = usePlace(token)
+  const ready = place.state === 'ready'
+  useEffect(() => {
+    if (ready) save('last', token)
+  }, [ready, token])
+
+  if (place.state === 'loading') return <Loading what="위치를" />
+  if (place.state === 'error') return place.error.code === 'LOCATION_NOT_FOUND' ? <UnknownQr /> : <Failed {...place} />
   return (
     <>
       <div className="card loc">
         <Icon name="pin" />
         <div>
-          <span className="sub sm">{DEMO_LOCATION.complex} · 예시 위치</span>
-          <h2>{DEMO_LOCATION.name}</h2>
+          <span className="sub sm">
+            {place.data.complex}
+            {place.data.demo && ' · 예시 위치'}
+          </span>
+          <h2>{place.data.name}</h2>
         </div>
       </div>
       <h1 className="ask">어떤 불편을 알려 주시겠어요?</h1>

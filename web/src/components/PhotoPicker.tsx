@@ -56,6 +56,30 @@ export function PhotoGrid({ photos, onRemove, children }: { photos: Photo[]; onR
   )
 }
 
+// 요즘 안드로이드는 사진 고르기 창에 카메라가 없어 따로 둔다
+const touch = matchMedia('(pointer: coarse)').matches
+
+function Pick({ label, camera, disabled, onPick }: { label: string; camera?: boolean; disabled: boolean; onPick: (f: File[]) => void }) {
+  return (
+    <label>
+      <Icon name={camera ? 'cam' : 'photo'} />
+      {label}
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple={!camera}
+        capture={camera ? 'environment' : undefined}
+        disabled={disabled}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])]
+          e.target.value = ''
+          if (files.length) onPick(files)
+        }}
+      />
+    </label>
+  )
+}
+
 export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (p: Photo[]) => void }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -94,21 +118,10 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
       <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요. 가까이 한 장, 멀리서 한 장이면 찾기 쉽습니다.</p>
       <PhotoGrid photos={photos} onRemove={remove}>
         {photos.length < MAX_PHOTOS && (
-          <label>
-            <Icon name="cam" />
-            사진 추가
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              disabled={busy}
-              onChange={(e) => {
-                const files = [...(e.target.files ?? [])]
-                e.target.value = ''
-                void add(files)
-              }}
-            />
-          </label>
+          <>
+            {touch && <Pick label="카메라" camera disabled={busy} onPick={add} />}
+            <Pick label={touch ? '앨범에서' : '사진 추가'} disabled={busy} onPick={add} />
+          </>
         )}
       </PhotoGrid>
       {message && <p className="err" role="alert">{message}</p>}
