@@ -25,6 +25,9 @@ async function call<T>(path: string, init?: RequestInit, seconds = 20): Promise<
   return data as T
 }
 
+const post = <T>(path: string, data: unknown) =>
+  call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }, 30)
+
 export function sendReport(p: { location: string; category: string; form: ReportForm; photos: Blob[]; clientKey: string }) {
   const body = new FormData()
   body.set('location', p.location)
@@ -39,7 +42,33 @@ export function sendReport(p: { location: string; category: string; form: Report
 }
 
 export const fetchMine = (tokens: string[]) =>
-  call<{ reports: MyReport[] }>('/my', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tokens }) }).then((d) => d.reports)
+  post<{ reports: MyReport[] }>('/my', { tokens }).then((d) => d.reports)
+
+export interface Tracked {
+  no: string; category: string; text: string; status: string; createdAt: string; location: string; demo: boolean
+  photos: string[]
+  logs: { id: number; status: string; memo: string | null; by: string; at: string; photos: string[] }[]
+  canCancel: boolean
+  reopenUntil: string | null
+}
+export const fetchReport = (token: string) => post<Tracked>('/report', { token })
+export const actOnReport = (token: string, action: 'reopen' | 'demo-complete', memo = '') => post<Tracked>('/report/action', { token, action, memo })
+
+export interface Editable { category: string; text: string; unit: string; email: string; photos: { id: string; url: string }[] }
+export const loadMine = (token: string, key: string) => post<Editable>('/own/load', { token, key })
+export const deleteMine = (token: string, key: string) => post<{ ok: true }>('/own/delete', { token, key })
+export function editMine(p: { token: string; key: string; category: string; form: ReportForm; keep: string[]; photos: Blob[] }) {
+  const body = new FormData()
+  body.set('token', p.token)
+  body.set('key', p.key)
+  body.set('category', p.category)
+  body.set('text', p.form.text.trim())
+  body.set('unit', p.form.unit.trim())
+  body.set('email', p.form.email.trim())
+  p.keep.forEach((id) => body.append('keep', id))
+  p.photos.forEach((b, i) => body.append('photos', b, `${i + 1}.jpg`))
+  return call<{ ok: true }>('/own/edit', { method: 'POST', body }, 120)
+}
 
 export type Loaded<T> = { state: 'loading' } | { state: 'error'; error: ApiError; retry: () => void } | { state: 'ready'; data: T }
 

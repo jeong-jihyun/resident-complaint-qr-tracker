@@ -5,11 +5,16 @@ import { Icon } from './Icon'
 
 export interface Photo {
   id: string
-  blob: Blob
+  /** 이미 저장된 사진이면 없다 */
+  blob?: Blob
   url: string
 }
 
-export function PhotoGrid({ photos, onRemove, children }: { photos: Photo[]; onRemove?: (id: string) => void; children?: React.ReactNode }) {
+/** 화면에 보일 사진: 고르는 중인 사진이나 저장된 사진 주소 */
+type Shown = Pick<Photo, 'id' | 'url'>
+export const shown = (urls: string[]): Shown[] => urls.map((url) => ({ id: url, url }))
+
+export function PhotoGrid({ photos, onRemove, children }: { photos: Shown[]; onRemove?: (id: string) => void; children?: React.ReactNode }) {
   const [open, setOpen] = useState<number | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -59,7 +64,7 @@ export function PhotoGrid({ photos, onRemove, children }: { photos: Photo[]; onR
 // 요즘 안드로이드는 사진 고르기 창에 카메라가 없어 따로 둔다
 const touch = matchMedia('(pointer: coarse)').matches
 
-function Pick({ label, camera, disabled, onPick }: { label: string; camera?: boolean; disabled: boolean; onPick: (f: File[]) => void }) {
+function PickButton({ label, camera, disabled, onPick }: { label: string; camera?: boolean; disabled: boolean; onPick: (f: File[]) => void }) {
   return (
     <label>
       <Icon name={camera ? 'cam' : 'photo'} />
@@ -119,8 +124,8 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
       <PhotoGrid photos={photos} onRemove={remove}>
         {photos.length < MAX_PHOTOS && (
           <>
-            {touch && <Pick label="카메라" camera disabled={busy} onPick={add} />}
-            <Pick label={touch ? '앨범에서' : '사진 추가'} disabled={busy} onPick={add} />
+            {touch && <PickButton label="카메라" camera disabled={busy} onPick={add} />}
+            <PickButton label={touch ? '앨범에서' : '사진 추가'} disabled={busy} onPick={add} />
           </>
         )}
       </PhotoGrid>

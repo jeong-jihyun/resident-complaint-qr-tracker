@@ -84,7 +84,7 @@ export function Settings() {
         <dl className="kv after">
           <dt>화면</dt><dd>정상</dd>
           <dt>서버와 저장소</dt><dd aria-live="polite">{server}</dd>
-          <dt>개발 단계</dt><dd>2단계 / 6단계</dd>
+          <dt>개발 단계</dt><dd>3단계 / 6단계</dd>
         </dl>
       </div>
     </>

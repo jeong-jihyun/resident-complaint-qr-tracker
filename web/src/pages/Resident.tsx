@@ -1,10 +1,11 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { CopyLink } from '../components/CopyLink'
 import { Icon } from '../components/Icon'
 import { Failed, Loading, Status } from '../components/States'
 import { fetchMine, useLoad, when } from '../lib/api'
 import { isCategory } from '../lib/categories'
 import { DEMO_PATH, reportPath } from '../lib/paths'
-import { myTokens } from '../lib/storage'
+import { myTokens, ownerKey } from '../lib/storage'
 
 interface DoneState {
   no: string
@@ -13,11 +14,13 @@ interface DoneState {
   category: string
   photoCount: number
   kept: boolean
+  token: string
+  email: string
 }
 
 export function Done() {
   const r = useLocation().state as DoneState | null
-  if (!r?.no) return <Navigate to="/my" replace />
+  if (!r?.token) return <Navigate to="/my" replace />
   return (
     <>
       <h1>접수했어요</h1>
@@ -31,27 +34,32 @@ export function Done() {
           <dt>접수 시각</dt><dd>{when(r.createdAt)}</dd>
         </dl>
       </div>
-      <p className="sub">
-        {r.kept ? '이 휴대폰의 ‘내 민원’에서 다시 볼 수 있어요.' : '이 브라우저는 저장이 막혀 있어 ‘내 민원’에 남지 않아요. 접수번호를 적어 두세요.'}
-      </p>
-      <Link className="btn full" to="/my">내 민원 보기</Link>
-      <Link className="btn line full" to={reportPath()}>하나 더 접수하기</Link>
+      <div className="card stack">
+        <h2>나만의 조회 링크</h2>
+        <p className="sub">이 링크를 가진 사람만 진행 상황을 볼 수 있어요. 접수번호로는 조회되지 않습니다.</p>
+        <CopyLink token={r.token} />
+        <p className="sub sm">{r.kept ? '이 휴대폰의 ‘내 민원’에도 남겨 두었어요.' : '이 브라우저는 저장이 막혀 있어요. 링크를 꼭 복사해 두세요.'}</p>
+      </div>
+      <Link className="btn full" to={`/s/${r.token}`}>진행 상황 보기</Link>
+      <Link className="btn line full" to={reportPath()}>처음 화면으로</Link>
     </>
   )
 }
 
 export function MyReports() {
   const tokens = myTokens()
+  const deleted = (useLocation().state as { deleted?: string } | null)?.deleted
   const mine = useLoad(`mine:${tokens.join()}`, () => (tokens.length ? fetchMine(tokens) : Promise.resolve([])))
   return (
     <>
       <h1>내 민원</h1>
       <p className="sub">이 휴대폰에서 접수한 민원이에요.</p>
+      {deleted && <div className="note" role="status"><Icon name="ok" />{deleted} 민원을 지웠어요.</div>}
       {mine.state === 'loading' && <Loading what="내 민원을" />}
       {mine.state === 'error' && <Failed {...mine} />}
       {mine.state === 'ready' &&
         mine.data.map((r) => (
-          <article className="card item" key={r.no}>
+          <Link className="card item" key={r.no} to={`/s/${r.token}`}>
             <div className="thumb">
               {r.photo ? <img src={r.photo} alt={`${r.location} 접수 사진`} loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
               {r.photoCount > 1 && <b>{r.photoCount}장</b>}
@@ -61,8 +69,9 @@ export function MyReports() {
               <h2>{r.location}</h2>
               <p className="sub">{r.text}</p>
               <p className="sub sm">{r.no} · {when(r.createdAt)}</p>
+              {r.status === '접수됨' && ownerKey(r.token) && <p className="sub sm more">눌러서 수정하거나 삭제할 수 있어요</p>}
             </div>
-          </article>
+          </Link>
         ))}
       {mine.state === 'ready' && !mine.data.length && (
         <div className="card stack">
@@ -103,6 +112,17 @@ export function Guide() {
       </div>
       <Link className="btn line full" to="/office">관리사무소 직원 화면</Link>
     </>
+  )
+}
+
+export function Broken() {
+  return (
+    <main className="lost stack" role="alert">
+      <h1>화면을 열지 못했어요</h1>
+      <p>잠시 문제가 생겼어요. 접수한 민원은 그대로 있습니다. 화면을 새로 열어 주세요.</p>
+      <button className="btn full" onClick={() => location.reload()}>새로 열기</button>
+      <a className="btn line full" href="/my">내 민원</a>
+    </main>
   )
 }
 

@@ -6,7 +6,7 @@ import { mock } from './mock.mjs'
 
 const base = process.argv[2] ?? 'http://localhost:8788'
 const sizes = [[320, 640], [390, 844], [884, 1000], [1024, 768], [1440, 900]]
-const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/guide', '/office', '/office/reports', '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
+const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/s/none', '/guide', '/office', '/office/reports', '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
 let bad = 0

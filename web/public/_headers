@@ -3,5 +3,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(), microphone=()
+/s/*
+  X-Robots-Tag: noindex, nofollow
 /photos/*
   Cache-Control: public, max-age=86400

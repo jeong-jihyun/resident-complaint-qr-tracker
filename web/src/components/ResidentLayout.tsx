@@ -11,7 +11,9 @@ const tabs = (home: string): [string, IconName, string][] => [
 
 export function ResidentLayout() {
   const home = useMatch('/r/:token')
-  const form = useMatch('/r/:token/new')
+  const adding = useMatch('/r/:token/new')
+  const editing = useMatch('/s/:lookup/edit')
+  const form = adding || editing
   const token = useParams().token
   return (
     <div className={`resident ${home ? 'home' : ''}`}>

@@ -7,6 +7,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, KEY, { auth: { persistSes
 const CATEGORIES = ['시설', '청소', '소음', '주차', '안전', '기타']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const TOKEN = /^[A-Za-z0-9_-]{4,40}$/
+const LOOKUP = /^[A-Za-z0-9_-]{32}$/
 const MAX_PHOTOS = 10
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024
 
@@ -99,7 +100,7 @@ async function createReport(req: Request) {
 /** 이 휴대폰이 가진 조회 열쇠로만 자기 민원을 찾는다. 동·호수와 이메일은 돌려주지 않는다 */
 async function myReports(req: Request) {
   const input = await req.json().catch(() => null)
-  const tokens = (Array.isArray(input?.tokens) ? input.tokens : []).filter((t: unknown) => typeof t === 'string' && /^[A-Za-z0-9_-]{32}$/.test(t)).slice(0, 50)
+  const tokens = (Array.isArray(input?.tokens) ? input.tokens : []).filter((t: unknown) => typeof t === 'string' && LOOKUP.test(t)).slice(0, 50)
   if (!tokens.length) return json({ reports: [] })
   const { data, error } = await db.from('kok_reports')
     .select('no,category,body,status,created_at,lookup_token,kok_locations(name),kok_photos(path,kind,sort)')
@@ -117,6 +118,67 @@ async function myReports(req: Request) {
   })
 }
 
+type Photo = { path: string; kind: string; sort: number; log_id: number | null }
+type Log = { id: number; to_status: string; memo: string | null; actor: string; created_at: string }
+const WEEK = 7 * 24 * 3600 * 1000
+
+async function lookup(req: Request) {
+  const input = await req.json().catch(() => null)
+  if (typeof input?.token !== 'string' || !LOOKUP.test(input.token)) throw new Fail(404, 'REPORT_NOT_FOUND', '찾을 수 없는 링크예요')
+  return input as { token: string; action?: unknown; memo?: unknown }
+}
+
+/** 조회 링크로 보는 진행 상황. 동·호수, 이메일, 직원 이름은 돌려주지 않는다 */
+async function viewReport(token: string) {
+  const { data: r, error } = await db.from('kok_reports')
+    .select('no,category,body,status,created_at,kok_locations(name,is_demo),kok_photos(path,kind,sort,log_id),kok_status_logs(id,to_status,memo,actor,created_at)')
+    .eq('lookup_token', token).maybeSingle()
+  if (error) throw error
+  if (!r) throw new Fail(404, 'REPORT_NOT_FOUND', '찾을 수 없는 링크예요')
+  const place = r.kok_locations as unknown as { name: string; is_demo: boolean }
+  const photos = (r.kok_photos as Photo[]).sort((a, b) => a.sort - b.sort)
+  const logs = (r.kok_status_logs as Log[]).sort((a, b) => a.id - b.id)
+  const signed = photos.length ? (await db.storage.from('kok-photos').createSignedUrls(photos.map((p) => p.path), 3600)).data ?? [] : []
+  const urls = new Map(signed.map((s) => [s.path, s.signedUrl]))
+  const pick = (f: (p: Photo) => boolean) => photos.filter(f).flatMap((p) => urls.get(p.path) ?? [])
+  const done = logs.findLast((l) => l.to_status === '완료')
+  const until = r.status === '완료' && done ? new Date(done.created_at).getTime() + WEEK : 0
+  return json({
+    no: r.no, category: r.category, text: r.body, status: r.status, createdAt: r.created_at, location: place.name, demo: place.is_demo,
+    photos: pick((p) => p.kind === 'report'),
+    logs: logs.map((l) => ({ id: l.id, status: l.to_status, memo: l.memo, by: l.actor === '입주민' ? '입주민' : '관리사무소', at: l.created_at, photos: pick((p) => p.log_id === l.id) })),
+    canCancel: r.status === '접수됨', reopenUntil: until > Date.now() ? new Date(until).toISOString() : null,
+  })
+}
+
+async function act(req: Request) {
+  const { token, action, memo } = await lookup(req)
+  const text = typeof memo === 'string' ? memo.trim() : ''
+  if (text.length > 200) throw new Fail(400, 'VALIDATION_FAILED', '200자까지 적을 수 있어요')
+  await allow('act:' + (await hash(token)), 20, 60)
+  if (action === 'demo-complete') {
+    const { data: log, error } = await db.rpc('kok_demo_complete', { p_lookup: token })
+    if (error) throw error
+    if (!log) throw new Fail(409, 'BAD_STATE', '지금은 할 수 없어요. 화면을 새로 열어 주세요')
+    // 처리 결과 사진 자리를 보여 주려고 접수 사진 한 장을 그대로 복사해 둔다
+    const { data: r } = await db.from('kok_reports').select('id,kok_photos(path,sort,kind,log_id)').eq('lookup_token', token).single()
+    const from = (r?.kok_photos as Photo[] | undefined)?.filter((p) => p.kind === 'report').sort((a, b) => a.sort - b.sort)[0]
+    if (r && from) {
+      const path = `${r.id}/result-${log}.jpg`
+      const { error: e } = await db.storage.from('kok-photos').copy(from.path, path)
+      if (!e) await db.from('kok_photos').insert({ report_id: r.id, kind: 'result', path, sort: 1, log_id: log })
+    }
+    return viewReport(token)
+  }
+  if (action !== 'reopen' && action !== 'cancel') throw new Fail(400, 'BAD_REQUEST', '보낸 내용을 읽지 못했어요')
+  const { data, error } = await db.rpc('kok_resident_action', { p_lookup: token, p_action: action, p_memo: text })
+  if (error) throw error
+  if (data === 'NOT_FOUND') throw new Fail(404, 'REPORT_NOT_FOUND', '찾을 수 없는 링크예요')
+  if (data === 'REOPEN_EXPIRED') throw new Fail(409, 'REOPEN_EXPIRED', '완료된 지 7일이 지나 다시 요청할 수 없어요. 새로 접수해 주세요')
+  if (data !== 'OK') throw new Fail(409, 'BAD_STATE', '그사이 상태가 바뀌었어요. 화면을 새로 열어 주세요')
+  return viewReport(token)
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url)
   const route = `${req.method} ${url.pathname.replace(/^\/kok/, '') || '/'}`
@@ -131,6 +193,8 @@ Deno.serve(async (req) => {
       return json({ name, complex, demo })
     }
     if (route === 'POST /reports') return await createReport(req)
+    if (route === 'POST /report') return await viewReport((await lookup(req)).token)
+    if (route === 'POST /report/action') return await act(req)
     if (route === 'POST /my') return await myReports(req)
     throw new Fail(404, 'NOT_FOUND', '없는 주소예요')
   } catch (e) {

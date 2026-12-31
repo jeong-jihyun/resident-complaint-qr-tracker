@@ -5,7 +5,7 @@ import { PhotoGrid, PhotoPicker, type Photo } from '../components/PhotoPicker'
 import { isCategory } from '../lib/categories'
 import { Failed, Loading, UnknownQr } from '../components/States'
 import { ApiError, sendReport, usePlace, type Place } from '../lib/api'
-import { addMyToken, load, save } from '../lib/storage'
+import { addMine, load, save } from '../lib/storage'
 import { MAX_TEXT, emptyForm, validateStep, type FormErrors, type ReportForm } from '../lib/reportForm'
 
 /** 카메라를 쓰는 동안 휴대폰이 화면을 새로 열어도 적은 글이 남게 이 탭에만 잠시 둔다 */
@@ -62,12 +62,12 @@ function Form({ token, place }: { token: string; place: Place }) {
     setSending(true)
     setSendError('')
     try {
-      const r = await sendReport({ location: token, category: type!, form, photos: photos.map((p) => p.blob), clientKey: draft.clientKey })
+      const r = await sendReport({ location: token, category: type!, form, photos: photos.flatMap((p) => p.blob ?? []), clientKey: draft.clientKey })
       done.current = true
       save(draftKey, null, true)
       photos.forEach((p) => URL.revokeObjectURL(p.url))
-      const kept = addMyToken(r.token)
-      go(`/r/${token}/done`, { replace: true, state: { no: r.no, createdAt: r.createdAt, location: place.name, category: type, photoCount: photos.length, kept } })
+      const kept = addMine(r.token, draft.clientKey)
+      go(`/r/${token}/done`, { replace: true, state: { no: r.no, createdAt: r.createdAt, location: place.name, category: type, photoCount: photos.length, kept, token: r.token, email: form.email.trim() } })
       scrollTo(0, 0)
     } catch (x) {
       setSendError(x instanceof ApiError ? x.message : '보내지 못했어요. 다시 시도해 주세요')

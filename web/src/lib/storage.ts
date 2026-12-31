@@ -20,8 +20,16 @@ export function save(k: string, value: unknown, session = false): boolean {
   }
 }
 
-export const myTokens = () => {
-  const v = load<unknown>('reports', [])
-  return Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string') : []
+/** 이 휴대폰에서 접수한 민원. t는 조회 열쇠, k는 고치고 지울 때 쓰는 열쇠(2단계 때 접수한 것에는 없다) */
+interface Mine {
+  t: string
+  k?: string
 }
-export const addMyToken = (token: string) => save('reports', [token, ...myTokens().filter((t) => t !== token)].slice(0, 50))
+const mine = (): Mine[] => {
+  const v = load<unknown>('reports', [])
+  return Array.isArray(v) ? v.flatMap((x) => (typeof x === 'string' ? [{ t: x }] : typeof x?.t === 'string' ? [x as Mine] : [])) : []
+}
+export const myTokens = () => mine().map((m) => m.t)
+export const ownerKey = (token: string) => mine().find((m) => m.t === token)?.k
+export const addMine = (t: string, k: string) => save('reports', [{ t, k }, ...mine().filter((m) => m.t !== t)].slice(0, 50))
+export const removeMine = (t: string) => save('reports', mine().filter((m) => m.t !== t))
