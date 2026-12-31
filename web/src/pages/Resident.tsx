@@ -110,7 +110,7 @@ export function Guide() {
           <br />화재, 구조, 범죄는 이곳에 접수하지 말고 바로 신고하세요.
         </div>
       </div>
-      <Link className="btn line full" to="/office">관리사무소 직원 화면</Link>
+      <Link className="btn line full" to="/office">관리사무소 직원 로그인</Link>
     </>
   )
 }

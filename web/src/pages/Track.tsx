@@ -37,11 +37,11 @@ function Detail({ token, first }: { token: string; first: Tracked }) {
   const key = ownerKey(token)
   const step = stepOf(r.status)
 
-  async function act(action: 'reopen' | 'demo-complete') {
+  async function reopen() {
     setBusy(true)
     setError('')
     try {
-      setReport(await actOnReport(token, action, action === 'reopen' ? memo : ''))
+      setReport(await actOnReport(token, 'reopen', memo))
       setMemo('')
       scrollTo(0, 0)
     } catch (e) {
@@ -119,18 +119,11 @@ function Detail({ token, first }: { token: string; first: Tracked }) {
             <label className="label" htmlFor="memo">남은 문제 <small>선택</small></label>
             <input id="memo" type="text" maxLength={200} value={memo} placeholder="예: 다시 꺼졌어요" autoComplete="off" onChange={(e) => setMemo(e.target.value)} />
           </div>
-          <button className="btn line full" disabled={busy} onClick={() => act('reopen')}>{busy ? '보내는 중…' : '다시 요청하기'}</button>
+          <button className="btn line full" disabled={busy} onClick={reopen}>{busy ? '보내는 중…' : '다시 요청하기'}</button>
         </div>
       )}
       {r.status === '완료' && !r.reopenUntil && <p className="sub">완료된 지 7일이 지났어요. 문제가 남아 있으면 새로 접수해 주세요.</p>}
       <CopyLink token={token} />
-      {r.demo && ['접수됨', '재검토 요청'].includes(r.status) && (
-        <div className="card stack">
-          <h2>검수용</h2>
-          <p className="sub">관리사무소 화면은 4단계에서 만듭니다. 그 전에 완료된 모습과 다시 요청을 볼 수 있게 예시로 완료 처리합니다.</p>
-          <button className="btn line full" disabled={busy} onClick={() => act('demo-complete')}>{busy ? '처리하는 중…' : '예시로 완료 처리해 보기'}</button>
-        </div>
-      )}
       <dialog ref={ask} aria-labelledby="ask-title">
         <div className="stack">
           <h2 id="ask-title">이 민원을 지울까요?</h2>

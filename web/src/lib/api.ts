@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit, seconds = 20): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit, seconds = 20): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api${path}`, { ...init, signal: AbortSignal.timeout(seconds * 1000) })
@@ -52,7 +52,7 @@ export interface Tracked {
   reopenUntil: string | null
 }
 export const fetchReport = (token: string) => post<Tracked>('/report', { token })
-export const actOnReport = (token: string, action: 'reopen' | 'demo-complete', memo = '') => post<Tracked>('/report/action', { token, action, memo })
+export const actOnReport = (token: string, action: 'reopen', memo = '') => post<Tracked>('/report/action', { token, action, memo })
 
 export interface Editable { category: string; text: string; unit: string; email: string; photos: { id: string; url: string }[] }
 export const loadMine = (token: string, key: string) => post<Editable>('/own/load', { token, key })
@@ -102,6 +102,11 @@ export const usePlace = (token: string) =>
     }
     return p
   })
+
+export function ago(iso: string) {
+  const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
+  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`
+}
 
 export const when = (iso: string) =>
   new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
