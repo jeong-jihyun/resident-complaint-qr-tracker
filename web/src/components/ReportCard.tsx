@@ -3,6 +3,7 @@ import { ago } from '../lib/api'
 import { isCategory } from '../lib/categories'
 import type { Row } from '../lib/office'
 import { Icon } from './Icon'
+import { Img } from './Skeleton'
 import { Status } from './States'
 
 export const Late = ({ hours }: { hours?: number }) => (
@@ -13,7 +14,7 @@ export function ReportCard({ r, to, selected }: { r: Row; to: string; selected?:
   return (
     <Link className={`card item ${selected ? 'sel' : ''}`} to={to} aria-current={selected ? 'true' : undefined}>
       <div className="thumb">
-        {r.photo ? <img src={r.photo} alt="" loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
+        {r.photo ? <Img src={r.photo} alt="" loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
         {r.photoCount > 1 && <b>{r.photoCount}장</b>}
       </div>
       <div>

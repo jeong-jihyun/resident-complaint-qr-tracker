@@ -1,11 +1,6 @@
 import type { ApiError } from '../lib/api'
 import { Icon } from './Icon'
 
-export const Loading = ({ what }: { what: string }) => (
-  <div className="card empty" role="status">
-    {what} 불러오는 중…
-  </div>
-)
 export const Failed = ({ error, retry }: { error: ApiError; retry: () => void }) => (
   <div className="card stack" role="alert">
     <p>{error.message}</p>

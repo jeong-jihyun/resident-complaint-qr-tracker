@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { ResidentLayout } from './components/ResidentLayout'
+import { OfficeSkeleton } from './components/Skeleton'
 import { DEMO_PATH } from './lib/paths'
 import { Home } from './pages/Home'
 import { NewReport } from './pages/NewReport'
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
   {
     path: '/office',
     lazy: office('OfficeLayout'),
+    HydrateFallback: OfficeSkeleton,
     errorElement: <Broken />,
     children: [
       { index: true, lazy: office('Dashboard') },

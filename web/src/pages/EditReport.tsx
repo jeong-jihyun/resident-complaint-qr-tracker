@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PhotoPicker, type Photo } from '../components/PhotoPicker'
-import { Failed, Loading } from '../components/States'
+import { Failed } from '../components/States'
+import { FormSkeleton } from '../components/Skeleton'
 import { ApiError, editMine, loadMine, useLoad, type Editable } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
 import { MAX_TEXT, validateStep, type FormErrors, type ReportForm } from '../lib/reportForm'
@@ -14,7 +15,7 @@ export function EditReport() {
   const old = useLoad(`edit:${token}`, () =>
     key ? loadMine(token, key) : Promise.reject(new ApiError('NOT_OWNER', '접수한 휴대폰에서만 고치거나 지울 수 있어요')),
   )
-  if (old.state === 'loading') return <Loading what="적은 내용을" />
+  if (old.state === 'loading') return <FormSkeleton edit />
   if (old.state === 'error')
     return ['NOT_OWNER', 'BAD_STATE'].includes(old.error.code) ? (
       <div className="card stack" role="alert">

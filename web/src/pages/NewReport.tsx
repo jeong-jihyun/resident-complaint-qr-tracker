@@ -3,7 +3,8 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { Icon } from '../components/Icon'
 import { PhotoGrid, PhotoPicker, type Photo } from '../components/PhotoPicker'
 import { isCategory } from '../lib/categories'
-import { Failed, Loading, UnknownQr } from '../components/States'
+import { Failed, UnknownQr } from '../components/States'
+import { FormSkeleton } from '../components/Skeleton'
 import { ApiError, sendReport, usePlace, type Place } from '../lib/api'
 import { addMine, load, save } from '../lib/storage'
 import { MAX_TEXT, emptyForm, validateStep, type FormErrors, type ReportForm } from '../lib/reportForm'
@@ -18,7 +19,7 @@ const newDraft = (): Draft => ({ form: emptyForm, clientKey: crypto.randomUUID()
 export function NewReport() {
   const token = useParams().token!
   const place = usePlace(token)
-  if (place.state === 'loading') return <Loading what="위치를" />
+  if (place.state === 'loading') return <FormSkeleton />
   if (place.state === 'error') return place.error.code === 'LOCATION_NOT_FOUND' ? <UnknownQr /> : <Failed {...place} />
   return <Form token={token} place={place.data} />
 }

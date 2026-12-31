@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CopyLink } from '../components/CopyLink'
 import { Icon } from '../components/Icon'
 import { PhotoGrid, shown } from '../components/PhotoPicker'
-import { Failed, Loading, Status } from '../components/States'
+import { Failed, Status } from '../components/States'
+import { TrackSkeleton } from '../components/Skeleton'
 import { ApiError, actOnReport, deleteMine, fetchReport, useLoad, when, type Tracked } from '../lib/api'
 import { stepOf } from '../lib/progress'
 import { reportPath } from '../lib/paths'
@@ -12,7 +13,7 @@ import { myTokens, ownerKey, removeMine } from '../lib/storage'
 export function Track() {
   const token = useParams().lookup!
   const report = useLoad(`track:${token}`, () => fetchReport(token))
-  if (report.state === 'loading') return <Loading what="진행 상황을" />
+  if (report.state === 'loading') return <TrackSkeleton />
   if (report.state === 'error')
     return report.error.code === 'REPORT_NOT_FOUND' ? (
       <div className="card stack" role="alert">

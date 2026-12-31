@@ -4,7 +4,8 @@ import { Icon } from '../components/Icon'
 import { useMe } from '../components/OfficeLayout'
 import { PhotoGrid, PhotoPicker, shown, type Photo } from '../components/PhotoPicker'
 import { Late, ReportCard } from '../components/ReportCard'
-import { Failed, Loading, Status } from '../components/States'
+import { Failed, Status } from '../components/States'
+import { DetailSkeleton, ReportsSkeleton } from '../components/Skeleton'
 import { ago, useLoad, when, type ApiError } from '../lib/api'
 import { office, type Detail, type Member, type Row } from '../lib/office'
 import { NEXT, needsMemo, toward } from '../lib/progress'
@@ -29,7 +30,7 @@ export function Reports() {
   if (load.state === 'ready' && load.data !== last) setLast(load.data)
   const all = load.state === 'ready' ? load.data : last
 
-  if (!all) return load.state === 'error' ? <Failed {...load} /> : <Loading what="민원을" />
+  if (!all) return load.state === 'error' ? <Failed {...load} /> : <ReportsSkeleton open={!!id} />
   const f = FILTERS[params.get('f') ?? ''] ? params.get('f')! : '진행 중'
   const word = q.trim()
   const rows = all.filter(FILTERS[f]).filter((r) => !word || `${r.location} ${r.text} ${r.no}`.includes(word))
@@ -84,7 +85,7 @@ function Panel({ row, version, back, notice, onChange }: { row: Row; version: nu
         <span className="sub sm">{row.no}</span>
       </div>
       <h1>{row.location}</h1>
-      {!d && (load.state === 'error' ? <Failed {...load} /> : <Loading what="내용을" />)}
+      {!d && (load.state === 'error' ? <Failed {...load} /> : <DetailSkeleton />)}
       {d && (
         <div className="dg">
           <div className="stack">

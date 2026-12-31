@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMe } from '../components/OfficeLayout'
-import { Failed, Loading } from '../components/States'
+import { Failed } from '../components/States'
+import { PlacesSkeleton } from '../components/Skeleton'
 import { useLoad, type ApiError } from '../lib/api'
 import { office, type Place } from '../lib/office'
 import { qrPath, stickerImage } from '../lib/sticker'
@@ -86,7 +87,7 @@ export function Locations() {
       </div>
       <p className="sub">위치마다 QR 안내판을 만들어 붙이세요. QR에는 임의의 코드만 들어가고 개인정보는 없습니다.</p>
       {error && <p className="err" role="alert">{error}</p>}
-      {!places && (load.state === 'error' ? <Failed {...load} /> : <Loading what="위치를" />)}
+      {!places && (load.state === 'error' ? <Failed {...load} /> : <PlacesSkeleton />)}
       {places && !places.length && <div className="card empty">아직 위치가 없어요. 자주 민원이 나오는 곳부터 추가해 보세요.</div>}
       {active.length > 1 && (
         <div className="card row between wrap">

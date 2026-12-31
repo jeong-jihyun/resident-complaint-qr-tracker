@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { CopyButton } from '../components/CopyLink'
-import { Failed, Loading } from '../components/States'
+import { Failed } from '../components/States'
+import { StaffSkeleton } from '../components/Skeleton'
 import { useLoad, type ApiError } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
 import { office, type Member } from '../lib/office'
@@ -45,7 +46,7 @@ export function Staff() {
       </div>
       <p className="sub">민원이 들어오면 유형에 맞는 담당자를 추천합니다. 배정은 사람이 확인하고 누릅니다.</p>
       {error && <p className="err" role="alert">{error}</p>}
-      {load.state === 'loading' && <Loading what="담당자를" />}
+      {load.state === 'loading' && <StaffSkeleton />}
       {load.state === 'error' && <Failed {...load} />}
       {load.state === 'ready' && (
         <div className="cards">

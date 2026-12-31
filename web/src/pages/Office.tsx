@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMe, useRefreshMe } from '../components/OfficeLayout'
 import { ReportCard } from '../components/ReportCard'
-import { Failed, Loading } from '../components/States'
+import { Failed } from '../components/States'
+import { DashboardSkeleton, SettingsSkeleton } from '../components/Skeleton'
 import { call, useLoad, type ApiError } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
 import { logout, office, type Setup } from '../lib/office'
@@ -11,7 +12,8 @@ export function Dashboard() {
   const me = useMe()
   const go = useNavigate()
   const load = useLoad('office:list', office.reports)
-  if (load.state === 'loading') return <Loading what="민원을" />
+  const title = me.role === 'boss' ? '오늘 먼저 볼 민원' : `${me.name}님이 맡은 민원`
+  if (load.state === 'loading') return <DashboardSkeleton title={title} />
   if (load.state === 'error') return <Failed {...load} />
   const all = load.data
   const open = all.filter((r) => r.open)
@@ -24,7 +26,7 @@ export function Dashboard() {
   const most = Math.max(1, ...CATEGORIES.map((c) => all.filter((r) => r.category === c).length))
   return (
     <>
-      <h1>{me.role === 'boss' ? '오늘 먼저 볼 민원' : `${me.name}님이 맡은 민원`}</h1>
+      <h1>{title}</h1>
       <div className="tiles">
         {tiles.map(([title, n, filter, hot]) => (
           <button className={`tile ${hot && n ? 'hot' : ''}`} key={title} onClick={() => go(`/office/reports?f=${encodeURIComponent(filter)}`)}>
@@ -95,7 +97,7 @@ export function Settings() {
 
 function ComplexSettings() {
   const load = useLoad('office:settings', office.settings)
-  if (load.state === 'loading') return <Loading what="설정을" />
+  if (load.state === 'loading') return <SettingsSkeleton />
   if (load.state === 'error') return <Failed {...load} />
   return <ComplexForm first={load.data} />
 }

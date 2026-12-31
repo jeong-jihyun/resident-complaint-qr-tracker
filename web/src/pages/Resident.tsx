@@ -1,7 +1,8 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { CopyLink } from '../components/CopyLink'
 import { Icon } from '../components/Icon'
-import { Failed, Loading, Status } from '../components/States'
+import { Failed, Status } from '../components/States'
+import { Img, ItemsSkeleton } from '../components/Skeleton'
 import { fetchMine, useLoad, when } from '../lib/api'
 import { isCategory } from '../lib/categories'
 import { DEMO_PATH, reportPath } from '../lib/paths'
@@ -55,13 +56,13 @@ export function MyReports() {
       <h1>내 민원</h1>
       <p className="sub">이 휴대폰에서 접수한 민원이에요.</p>
       {deleted && <div className="note" role="status"><Icon name="ok" />{deleted} 민원을 지웠어요.</div>}
-      {mine.state === 'loading' && <Loading what="내 민원을" />}
+      {mine.state === 'loading' && tokens.length > 0 && <ItemsSkeleton n={Math.min(tokens.length, 4)} />}
       {mine.state === 'error' && <Failed {...mine} />}
       {mine.state === 'ready' &&
         mine.data.map((r) => (
           <Link className="card item" key={r.no} to={`/s/${r.token}`}>
             <div className="thumb">
-              {r.photo ? <img src={r.photo} alt={`${r.location} 접수 사진`} loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
+              {r.photo ? <Img src={r.photo} alt={`${r.location} 접수 사진`} loading="lazy" /> : <Icon name={isCategory(r.category) ? r.category : '기타'} />}
               {r.photoCount > 1 && <b>{r.photoCount}장</b>}
             </div>
             <div>

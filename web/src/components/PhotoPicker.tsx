@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { shrinkPhoto } from '../lib/image'
 import { MAX_PHOTOS, takePhotos } from '../lib/reportForm'
 import { Icon } from './Icon'
+import { Img } from './Skeleton'
 
 export interface Photo {
   id: string
@@ -28,7 +29,7 @@ export function PhotoGrid({ photos, onRemove, children }: { photos: Shown[]; onR
         {photos.map((p, i) => (
           <div key={p.id}>
             <button type="button" className="view" onClick={() => setOpen(i)} aria-label={`사진 ${i + 1} 크게 보기`}>
-              <img src={p.url} alt="" />
+              <Img src={p.url} alt="" />
             </button>
             {onRemove && (
               <button type="button" className="del" onClick={() => onRemove(p.id)} aria-label={`사진 ${i + 1} 지우기`}>

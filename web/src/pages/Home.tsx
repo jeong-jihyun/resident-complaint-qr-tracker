@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { Failed, Loading, UnknownQr } from '../components/States'
+import { Failed, UnknownQr } from '../components/States'
+import { HomeSkeleton } from '../components/Skeleton'
 import { usePlace } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
 import { save } from '../lib/storage'
@@ -15,7 +16,7 @@ export function Home() {
     if (ready) save('last', token)
   }, [ready, token])
 
-  if (place.state === 'loading') return <Loading what="위치를" />
+  if (place.state === 'loading') return <HomeSkeleton />
   if (place.state === 'error') return place.error.code === 'LOCATION_NOT_FOUND' ? <UnknownQr /> : <Failed {...place} />
   return (
     <>

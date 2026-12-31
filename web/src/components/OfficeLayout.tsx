@@ -3,7 +3,8 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useLoad } from '../lib/api'
 import { office, type Me } from '../lib/office'
 import { Brand, Icon, type IconName } from './Icon'
-import { Failed, Loading } from './States'
+import { Failed } from './States'
+import { OfficeSkeleton } from './Skeleton'
 
 const MENU: [string, IconName, string][] = [
   ['/office', 'home', '현황'],
@@ -27,7 +28,7 @@ export function OfficeLayout() {
   if (me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code))
     return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.error.code }} />
   const who = me.state === 'ready' ? me.data : last
-  if (!who) return <main className="lost">{me.state === 'error' ? <Failed {...me} /> : <Loading what="관리사무소를" />}</main>
+  if (!who) return me.state === 'error' ? <main className="lost"><Failed {...me} /></main> : <OfficeSkeleton />
   // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
   const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 2), MENU[4]]
   if (!menu.some(([to]) => (to === '/office' ? pathname === to : pathname.startsWith(to)))) return <Navigate to="/office" replace />

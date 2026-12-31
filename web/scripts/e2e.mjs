@@ -318,6 +318,21 @@ if (!MOCK) {
   ok('순서에 맞지 않거나 남의 민원을 건드리는 요청 거절, 동시에 두 번 눌러도 한 번만 처리')
   ok('조회 열쇠가 맞는 민원만, 동·호수와 이메일 없이 돌려줌')
 }
+{
+  // 응답이 늦으면 스켈레톤이 보이고, 내용이 오면 사라진다
+  const slow = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+  if (process.env.MOCK) await mock(slow)
+  let go
+  const wait = new Promise((r) => (go = r))
+  await slow.route('**/api/location*', async (r) => { await wait; await r.fallback() })
+  await slow.goto(`${base}/r/demo`)
+  await slow.locator('.sks .loc').waitFor()
+  assert.equal(await slow.getByRole('button', { name: '시설' }).count(), 0)
+  go()
+  await slow.getByRole('button', { name: '시설' }).waitFor()
+  assert.equal(await slow.locator('.sks').count(), 0)
+  ok('불러오는 동안 스켈레톤이 보이고 내용이 오면 바뀜')
+}
 assert.deepEqual(errors, [])
 await browser.close()
 console.log('모두 통과')
