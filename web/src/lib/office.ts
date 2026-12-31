@@ -26,7 +26,7 @@ async function ask<T>(path: string, init: RequestInit = {}, seconds = 30): Promi
   const headers = new Headers(init.headers)
   headers.set('x-kok-auth', token)
   if (test) headers.set('x-kok-test-role', sessionStorage.getItem('kok.check.role') ?? 'boss')
-  return call<T>(`/office${path}`, { ...init, headers }, seconds)
+  return call<T>(path.startsWith('/setup/') ? path : `/office${path}`, { ...init, headers }, seconds)
 }
 const post = <T = { ok: true }>(path: string, data: unknown) => ask<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
 
@@ -42,7 +42,14 @@ export interface Detail {
 }
 export interface Member { id: string; name: string; job: string; role: 'boss' | 'worker'; categories: string[]; hours: string; active: boolean; joined: boolean; me: boolean }
 
+export interface Place { id: string; building: string; name: string; token: string; active: boolean; total: number; open: number }
+export interface Setup { name: string; households: number | null; hours: string; due: Record<string, number>; keep: number }
+
 export const office = {
+  locations: () => ask<{ locations: Place[] }>('/setup/locations').then((d) => d.locations),
+  saveLocation: (p: { id?: string; building: string; name: string; active: boolean }) => post('/setup/locations', p),
+  settings: () => ask<Setup>('/setup/settings'),
+  saveSettings: (s: Setup) => post('/setup/settings', s),
   me: () => ask<Me>('/me'),
   reports: () => ask<{ reports: Row[] }>('/reports').then((d) => d.reports),
   report: (id: string) => post<Detail>('/report', { id }),

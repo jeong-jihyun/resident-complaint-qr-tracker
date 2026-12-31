@@ -10,6 +10,8 @@ export async function mock(page) {
     .map(([id, name, job, role, categories, hours]) => ({ id, name, job, role, categories, hours, active: true, joined: role === 'boss', me: role === 'boss' }))
   const saved = []
   const photo = 'data:image/jpeg;base64,' + readFileSync('public/photos/garden.jpg').toString('base64')
+  const complex = { name: '리버뷰 아파트', households: 640, hours: '평일 09:00~18:00', keep: 90, due: { 시설: 48, 청소: 24, 소음: 24, 주차: 24, 안전: 4, 기타: 48 } }
+  const spots = [['demo', '공용', 2, 2], ['demo-lift', '103동', 1, 0], ['demo-bins', '105동', 1, 1]].map(([token, building, total, open], i) => ({ id: `p${i}`, building, name: places[token], token, active: true, total, open }))
   // 관리사무소 화면을 채울 예시 민원
   const H = 3600e3
   const sample = (no, place, category, text, status, hours, who, photoCount, repeat = 1) => ({ no, token: 'o' + no, location: places[place] ?? place, category, text, status, createdAt: new Date(Date.now() - hours * H).toISOString(), photoCount, photo: photoCount ? photo : null, who, repeat, memo: '', unit: '103동 702호', logs: [{ id: 1, status: '접수됨', by: '입주민', memo: null, at: new Date(Date.now() - hours * H).toISOString(), photos: [] }] })
@@ -22,7 +24,7 @@ export async function mock(page) {
     const me = role === 'worker' ? staff[1] : staff[0]
     const all = [...saved, ...others].filter((r) => role !== 'worker' || r.who === 's1')
     const log = (r, status, memo, photos = []) => (r.logs.push({ id: r.logs.length + 1, status, by: me.name, memo, at: new Date().toISOString(), photos }), (r.status = status))
-    if (path === '/me') return send(200, { ...me, complex: '리버뷰 아파트' })
+    if (path === '/me') return send(200, { ...me, complex: complex.name })
     if (path === '/staff' && route.request().method() === 'GET') return send(200, { staff })
     if (path === '/reports') return send(200, { reports: all.map((r) => { const late = open(r.status) && r.status !== '보류' && Date.now() - new Date(r.createdAt) > due[r.category] * H; const a = staff.find((s) => s.id === r.who); return { id: r.token, no: r.no, location: r.location, category: r.category, text: r.text, status: r.status, createdAt: r.createdAt, open: open(r.status), late, due: due[r.category], repeat: r.repeat ?? 1, photoCount: r.photoCount, photo: r.photo, assignee: a ? { id: a.id, name: a.name } : null } }).sort((a, b) => b.late - a.late || b.open - a.open || !!a.assignee - !!b.assignee) })
     if (path === '/status') {
@@ -44,6 +46,17 @@ export async function mock(page) {
     const url = new URL(route.request().url())
     const send = (status, json) => route.fulfill({ status, json })
     if (url.pathname.includes('/api/office/')) return office(route, url, send)
+    if (url.pathname.includes('/api/setup/')) {
+      const d = route.request().method() === 'POST' ? route.request().postDataJSON() : null
+      if (url.pathname.endsWith('/settings')) return d ? (Object.assign(complex, d), send(200, { ok: true })) : send(200, complex)
+      if (!d) return send(200, { locations: spots })
+      const name = d.building === '공용' ? d.name : `${d.building} ${d.name}`
+      if (spots.some((x) => x.name === name && x.id !== d.id)) return send(409, { error: { code: 'DUPLICATE', message: '이미 있는 위치예요' } })
+      const old = spots.find((x) => x.id === d.id)
+      if (old) Object.assign(old, { ...d, name })
+      else { spots.unshift({ id: `p${spots.length}`, building: d.building, name, token: `newplace${spots.length}`, active: true, total: 0, open: 0 }); places[`newplace${spots.length - 1}`] = name }
+      return send(200, { ok: true })
+    }
     if (url.pathname.endsWith('/health')) return send(200, { ok: true })
     if (url.pathname.endsWith('/location')) {
       const name = places[url.searchParams.get('token')]

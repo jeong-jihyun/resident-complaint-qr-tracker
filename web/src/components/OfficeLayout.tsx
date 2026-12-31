@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useLoad } from '../lib/api'
 import { office, type Me } from '../lib/office'
@@ -14,16 +14,20 @@ const MENU: [string, IconName, string][] = [
 ]
 const MeContext = createContext<Me | null>(null)
 export const useMe = () => useContext(MeContext)!
+const RefreshContext = createContext(() => {})
+/** 단지 이름을 바꾼 뒤 위쪽 이름과 안내판에 바로 보이게 다시 불러온다 */
+export const useRefreshMe = () => useContext(RefreshContext)
 
 export function OfficeLayout() {
-  const me = useLoad('office:me', office.me)
+  const [turn, setTurn] = useState(0)
+  const me = useLoad(`office:me:${turn}`, office.me)
+  const [last, setLast] = useState<Me>()
+  if (me.state === 'ready' && me.data !== last) setLast(me.data)
   const { pathname } = useLocation()
   if (me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code))
     return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.error.code }} />
-  if (me.state !== 'ready')
-    return <main className="lost">{me.state === 'loading' ? <Loading what="관리사무소를" /> : <Failed {...me} />}</main>
-
-  const who = me.data
+  const who = me.state === 'ready' ? me.data : last
+  if (!who) return <main className="lost">{me.state === 'error' ? <Failed {...me} /> : <Loading what="관리사무소를" />}</main>
   // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
   const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 2), MENU[4]]
   if (!menu.some(([to]) => (to === '/office' ? pathname === to : pathname.startsWith(to)))) return <Navigate to="/office" replace />
@@ -34,6 +38,7 @@ export function OfficeLayout() {
     </NavLink>
   ))
   return (
+    <RefreshContext.Provider value={() => setTurn((t) => t + 1)}>
     <MeContext.Provider value={who}>
       <header className="top">
         <Link to="/office" aria-label="콕접수 관리사무소 현황">
@@ -57,5 +62,6 @@ export function OfficeLayout() {
         </nav>
       </div>
     </MeContext.Provider>
+    </RefreshContext.Provider>
   )
 }

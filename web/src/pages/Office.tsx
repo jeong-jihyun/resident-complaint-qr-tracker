@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMe } from '../components/OfficeLayout'
+import { useMe, useRefreshMe } from '../components/OfficeLayout'
 import { ReportCard } from '../components/ReportCard'
 import { Failed, Loading } from '../components/States'
-import { call, useLoad } from '../lib/api'
+import { call, useLoad, type ApiError } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
-import { logout, office } from '../lib/office'
+import { logout, office, type Setup } from '../lib/office'
 
 export function Dashboard() {
   const me = useMe()
@@ -60,15 +60,6 @@ export function Dashboard() {
   )
 }
 
-export function Locations() {
-  return (
-    <>
-      <h1>위치 QR</h1>
-      <div className="card empty">자주 민원이 나오는 곳부터 QR을 붙여 보세요. 만들기와 인쇄는 5단계에서 열립니다.</div>
-    </>
-  )
-}
-
 export function Settings() {
   const me = useMe()
   const go = useNavigate()
@@ -79,23 +70,92 @@ export function Settings() {
   return (
     <>
       <h1>설정</h1>
-      <div className="card">
-        <h2>내 계정</h2>
-        <dl className="kv after">
-          <dt>이름</dt><dd>{me.name}</dd>
-          <dt>하는 일</dt><dd>{me.job}</dd>
-          <dt>단지</dt><dd>{me.complex}</dd>
-        </dl>
-        <button className="btn line full after" onClick={() => logout().then(() => go('/office/login', { replace: true }))}>로그아웃</button>
+      {me.role === 'boss' && <ComplexSettings />}
+      <div className="two even">
+        <div className="card">
+          <h2>내 계정</h2>
+          <dl className="kv after">
+            <dt>이름</dt><dd>{me.name}</dd>
+            <dt>하는 일</dt><dd>{me.job}</dd>
+            <dt>단지</dt><dd>{me.complex}</dd>
+          </dl>
+          <button className="btn line full after" onClick={() => logout().then(() => go('/office/login', { replace: true }))}>로그아웃</button>
+        </div>
+        <div className="card">
+          <h2>서비스 상태</h2>
+          <dl className="kv after">
+            <dt>서버와 저장소</dt><dd aria-live="polite">{server}</dd>
+            <dt>개발 단계</dt><dd>5단계 / 6단계</dd>
+          </dl>
+        </div>
       </div>
-      <div className="card">
-        <h2>서비스 상태</h2>
-        <dl className="kv after">
-          <dt>서버와 저장소</dt><dd aria-live="polite">{server}</dd>
-          <dt>개발 단계</dt><dd>4단계 / 6단계</dd>
-        </dl>
-      </div>
-      {me.role === 'boss' && <p className="sub sm">유형별 목표 시간, 단지 정보, 개인정보 보관 기간은 5단계에서 바꿀 수 있어요.</p>}
     </>
+  )
+}
+
+function ComplexSettings() {
+  const load = useLoad('office:settings', office.settings)
+  if (load.state === 'loading') return <Loading what="설정을" />
+  if (load.state === 'error') return <Failed {...load} />
+  return <ComplexForm first={load.data} />
+}
+
+function ComplexForm({ first }: { first: Setup }) {
+  const [d, setD] = useState({ ...first, households: String(first.households ?? ''), due: Object.fromEntries(CATEGORIES.map((c) => [c, String(first.due[c])])) })
+  const refresh = useRefreshMe()
+  const [state, setState] = useState<'' | 'saving' | 'saved'>('')
+  const [error, setError] = useState('')
+  const set = (patch: Partial<typeof d>) => {
+    setD({ ...d, ...patch })
+    setState('')
+    setError('')
+  }
+  const inRange = (v: string, max: number) => /^\d+$/.test(v) && +v >= 1 && +v <= max
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const wrong = CATEGORIES.find((c) => !inRange(d.due[c], 720))
+    if (wrong) return setError(`${wrong} 목표 시간은 1부터 720까지 적어 주세요`)
+    if (!d.name.trim()) return setError('단지 이름을 적어 주세요')
+    if (d.households && !inRange(d.households, 99999)) return setError('세대 수는 1부터 99999까지 적어 주세요')
+    setState('saving')
+    try {
+      await office.saveSettings({ name: d.name, hours: d.hours, keep: d.keep, households: d.households ? +d.households : null, due: Object.fromEntries(CATEGORIES.map((c) => [c, +d.due[c]])) })
+      setState('saved')
+      refresh()
+    } catch (x) {
+      setError((x as ApiError).message)
+      setState('')
+    }
+  }
+  return (
+    <form className="stack" onSubmit={submit} noValidate>
+      <div className="two even">
+        <div className="card">
+          <h2>유형별 목표 시간</h2>
+          <p className="sub gap">넘기면 관리사무소 화면 맨 위에 표시돼요. 입주민에게는 보이지 않습니다.</p>
+          {CATEGORIES.map((c) => (
+            <div className="row between due" key={c}>
+              <label htmlFor={`due-${c}`}>{c}</label>
+              <span className="row"><input id={`due-${c}`} type="text" inputMode="numeric" maxLength={3} value={d.due[c]} onChange={(e) => set({ due: { ...d.due, [c]: e.target.value } })} />시간</span>
+            </div>
+          ))}
+        </div>
+        <div className="card stack">
+          <h2>단지</h2>
+          <div><label className="label" htmlFor="c-name">이름</label><input id="c-name" type="text" maxLength={40} value={d.name} onChange={(e) => set({ name: e.target.value })} /></div>
+          <div><label className="label" htmlFor="c-house">세대 수 <small>선택</small></label><input id="c-house" type="text" inputMode="numeric" maxLength={5} value={d.households} onChange={(e) => set({ households: e.target.value })} /></div>
+          <div><label className="label" htmlFor="c-hours">근무 시간</label><input id="c-hours" type="text" maxLength={40} value={d.hours} onChange={(e) => set({ hours: e.target.value })} /></div>
+          <div>
+            <label className="label" htmlFor="c-keep">개인정보 보관 <small>완료한 뒤</small></label>
+            <select id="c-keep" value={d.keep} onChange={(e) => set({ keep: +e.target.value })}>
+              {[30, 90, 180].map((n) => <option key={n} value={n}>{n}일 뒤 지우기</option>)}
+            </select>
+            <p className="sub sm after">동·호수, 이메일, 사진을 지우는 시점이에요. 자동으로 지우는 기능은 6단계에서 켜집니다.</p>
+          </div>
+        </div>
+      </div>
+      {error && <p className="err" role="alert">{error}</p>}
+      <button className="btn full" disabled={state === 'saving'} aria-live="polite">{state === 'saving' ? '저장하는 중…' : state === 'saved' ? '저장했어요' : '설정 저장'}</button>
+    </form>
   )
 }
