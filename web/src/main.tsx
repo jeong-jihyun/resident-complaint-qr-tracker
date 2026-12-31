@@ -9,6 +9,8 @@ import { DEMO_PATH } from './lib/paths'
 import { Home } from './pages/Home'
 import { NewReport } from './pages/NewReport'
 import { EditReport } from './pages/EditReport'
+import { MartList, NewsDetail, NewsList } from './pages/News'
+import { OfficeNews, ProtoOffice, ProtoOther } from './pages/OfficeNews'
 import { Track } from './pages/Track'
 import { Broken, Done, Guide, MyReports, NotFound } from './pages/Resident'
 
@@ -25,6 +27,10 @@ const router = createBrowserRouter([
       { path: '/r/:token/done', element: <Done /> },
       { path: '/s/:lookup', element: <Track /> },
       { path: '/s/:lookup/edit', element: <EditReport /> },
+      { path: '/news', element: <NewsList /> },
+      { path: '/news/:id', element: <NewsDetail /> },
+      { path: '/mart', element: <MartList /> },
+      { path: '/mart/:id', element: <NewsDetail /> },
       { path: '/my', element: <MyReports /> },
       { path: '/guide', element: <Guide /> },
     ],
@@ -46,6 +52,7 @@ const router = createBrowserRouter([
       { path: 'settings', lazy: office('Settings') },
     ],
   },
+  { path: '/proto', element: <ProtoOffice />, children: [{ index: true, element: <OfficeNews /> }, { path: '*', element: <ProtoOther /> }] },
   { path: '*', element: <NotFound /> },
 ])
 

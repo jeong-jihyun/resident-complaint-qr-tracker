@@ -5,6 +5,8 @@ import { reportPath } from '../lib/paths'
 
 const tabs = (home: string): [string, IconName, string][] => [
   [home, 'home', '접수'],
+  ['/news', 'news', '소식'],
+  ['/mart', 'cart', '마트'],
   ['/my', 'list', '내 민원'],
   ['/guide', 'info', '이용 안내'],
 ]
@@ -15,6 +17,7 @@ export function ResidentLayout() {
   const editing = useMatch('/s/:lookup/edit')
   const form = adding || editing
   const token = useParams().token
+  const home2 = token ? `/r/${token}` : reportPath()
   return (
     <div className={`resident ${home ? 'home' : ''}`}>
       <header className="top">
@@ -26,8 +29,8 @@ export function ResidentLayout() {
       <main className="pane stack">
         {!form && (
           <nav className="tabs" aria-label="메뉴">
-            {tabs(token ? `/r/${token}` : reportPath()).map(([to, icon, label]) => (
-              <NavLink key={to} to={to} end>
+            {tabs(home2).map(([to, icon, label]) => (
+              <NavLink key={to} to={to} end={to === home2}>
                 <Icon name={icon} />
                 {label}
               </NavLink>

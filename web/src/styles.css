@@ -218,6 +218,30 @@ textarea.short { min-height: 84px; }
 .sticker svg { display: block; width: 100%; fill: var(--ink); }
 .sticker .place { font-size: 19px; line-height: 1.3; }
 .sticker small { font-size: 13px; }
+/* 소식 */
+.strip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; }
+.strip b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.strip .i { width: 18px; height: 18px; }
+.news { display: block; }
+.news h2 { margin: 8px 0 4px; font-size: 18px; }
+.news.pic { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 14px; align-items: start; }
+a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
+.when { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 15px; }
+.when .i { width: 17px; height: 17px; color: var(--btn); }
+.flyers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.flyer { padding: 10px 10px 14px; }
+.flyer h2 { margin: 8px 0 0; font-size: 17px; }
+.paper { display: block; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: 5 / 7; }
+.paper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.paper.full { aspect-ratio: auto; margin-bottom: 0; }
+.paper.full img { height: auto; min-height: 200px; }
+.text-body { font-weight: 500; }
+.news-row { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.narrow { max-width: 640px; }
+.pick.four { grid-template-columns: repeat(4, 1fr); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.tabs.six a { font-size: 12px; }
 /* 불러오는 동안 보이는 모양. 아주 빨리 끝나면 번쩍이지 않게 조금 늦게 나타난다 */
 .sk { display: block; max-width: 100%; border-radius: 6px; }
 .sk.sk { background: linear-gradient(90deg, #ececec 30%, #f8f8f8 50%, #ececec 70%) 0 / 300% 100%; animation: sk 1.4s linear infinite; }
