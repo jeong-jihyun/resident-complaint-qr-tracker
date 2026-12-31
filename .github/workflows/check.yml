@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   checks: read
+  id-token: write # 관리사무소 점검용 1회 신분증
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
@@ -42,9 +43,13 @@ jobs:
           done
           exit 1
       - name: 실제 주소에서 접수부터 내 민원까지
-        run: npm run e2e -- "$BASE"
+        run: |
+          export CHECK_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kokjeopsu-check" | jq -r .value)
+          npm run e2e -- "$BASE"
       - name: 화면 크기 점검
-        run: npm run check:layout -- "$BASE"
+        run: |
+          export CHECK_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kokjeopsu-check" | jq -r .value)
+          npm run check:layout -- "$BASE"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

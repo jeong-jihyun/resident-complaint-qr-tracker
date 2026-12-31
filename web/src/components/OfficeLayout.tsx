@@ -1,5 +1,9 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { createContext, useContext } from 'react'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useLoad } from '../lib/api'
+import { office, type Me } from '../lib/office'
 import { Brand, Icon, type IconName } from './Icon'
+import { Failed, Loading } from './States'
 
 const MENU: [string, IconName, string][] = [
   ['/office', 'home', '현황'],
@@ -8,25 +12,42 @@ const MENU: [string, IconName, string][] = [
   ['/office/staff', 'team', '담당자'],
   ['/office/settings', 'set', '설정'],
 ]
+const MeContext = createContext<Me | null>(null)
+export const useMe = () => useContext(MeContext)!
 
 export function OfficeLayout() {
-  const links = MENU.map(([to, icon, label]) => (
+  const me = useLoad('office:me', office.me)
+  const { pathname } = useLocation()
+  if (me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code))
+    return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.error.code }} />
+  if (me.state !== 'ready')
+    return <main className="lost">{me.state === 'loading' ? <Loading what="관리사무소를" /> : <Failed {...me} />}</main>
+
+  const who = me.data
+  // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
+  const menu = who.role === 'boss' ? MENU : [...MENU.slice(0, 2), MENU[4]]
+  if (!menu.some(([to]) => (to === '/office' ? pathname === to : pathname.startsWith(to)))) return <Navigate to="/office" replace />
+  const links = menu.map(([to, icon, label]) => (
     <NavLink key={to} to={to} end={to === '/office'}>
       <Icon name={icon} />
       {label}
     </NavLink>
   ))
   return (
-    <>
+    <MeContext.Provider value={who}>
       <header className="top">
         <Link to="/office" aria-label="콕접수 관리사무소 현황">
           <Brand />
         </Link>
-        <span className="sub">관리사무소</span>
+        <span className="sub">{who.complex}</span>
       </header>
       <div className="office">
         <nav className="side" aria-label="메뉴">
           {links}
+          <div className="who">
+            <b>{who.name}</b>
+            <span className="sub sm">{who.role === 'boss' ? '관리소장' : `담당자 · ${who.job}`}</span>
+          </div>
         </nav>
         <main className="main stack">
           <Outlet />
@@ -35,6 +56,6 @@ export function OfficeLayout() {
           {links}
         </nav>
       </div>
-    </>
+    </MeContext.Provider>
   )
 }

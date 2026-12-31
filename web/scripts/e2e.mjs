@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { mock } from './mock.mjs'
+import { mock, signIn } from './mock.mjs'
 
 const base = process.argv[2] ?? 'http://localhost:8788'
 const MOCK = !!process.env.MOCK
@@ -77,8 +77,69 @@ await see(['접수됨'])
 await button('조회 링크 복사').click()
 await page.getByText('복사했어요').waitFor()
 assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link)
-await button('예시로 완료 처리해 보기').click()
+
+// 4단계: 관리사무소가 배정하고 처리한다. 같은 휴대폰에서 직원 화면만 따로 연다
+const CHECK = process.env.CHECK_TOKEN
+if (!MOCK && !CHECK) throw new Error('CHECK_TOKEN이 없어 관리사무소를 점검할 수 없음')
+const staffPage = async (role) => {
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ko-KR', permissions: ['clipboard-read', 'clipboard-write'] })
+  const p = MOCK ? page : await c.newPage()
+  p.on('pageerror', (e) => errors.push(e.message))
+  await signIn(p, role, MOCK ? undefined : CHECK)
+  return p
+}
+const boss = await staffPage('boss')
+await boss.goto(`${base}/office/reports?f=${encodeURIComponent('전체')}`)
+await boss.getByLabel('민원 검색').fill(no)
+await boss.locator('.list .item').first().click()
+await boss.getByRole('heading', { name: '변경 기록' }).waitFor()
+if (!MOCK) assert.match(await boss.locator('.detail').innerText(), /102동 1104호[\s\S]*신청함/)
+const staffSee = (p, list) => p.waitForFunction((want) => JSON.stringify([...document.querySelectorAll('.timeline b')].map((e) => e.textContent)) === JSON.stringify(want), list, { timeout: 30000 })
+await boss.getByText('추천:').waitFor()
+await boss.getByRole('button', { name: '배정', exact: true }).click()
+await staffSee(boss, ['배정됨', '접수됨'])
+ok('관리소장: 추천 담당자 배정')
+
+const worker = MOCK ? boss : await staffPage('worker')
+if (!MOCK) {
+  await worker.goto(`${base}/office/staff`)
+  await worker.waitForURL(`${base}/office`)
+  assert.equal(await worker.locator('.side a').count(), 3)
+  await worker.goto(boss.url())
+  await worker.getByRole('heading', { name: '변경 기록' }).waitFor()
+  const text = await worker.locator('.detail').innerText()
+  assert.ok(text.includes('102동') && !text.includes('1104호'), '담당자에게는 동까지만')
+  assert.equal(await worker.locator('#assignee').count(), 0)
+  ok('담당자: 맡은 민원만, 동까지만 보이고 배정은 못 함')
+}
+await worker.getByRole('button', { name: '처리 중', exact: true }).click()
+await worker.getByRole('button', { name: '처리 중으로 저장' }).click()
+await staffSee(worker, ['처리 중', '배정됨', '접수됨'])
+if (!MOCK) {
+  // 관리소장이 예전 화면을 열어 둔 채 다른 상태로 바꾸려는 경우
+  await boss.getByRole('button', { name: '보류', exact: true }).click()
+  await boss.fill('#notice', '늦게 누름')
+  await boss.getByRole('button', { name: '보류로 저장' }).click()
+  await boss.getByText('그사이 상태가 바뀌었어요').waitFor()
+  ok('두 사람이 동시에 바꾸면 나중 사람에게 알려 줌')
+}
+await worker.getByRole('button', { name: '완료', exact: true }).click()
+await worker.getByRole('button', { name: '완료로 저장' }).click()
+await worker.getByText('한 줄 적어 주세요').waitFor()
+await worker.fill('#notice', '버튼 부품을 교체했어요')
+await worker.locator('.act input[type=file]').last().setInputFiles(files[0])
+await worker.getByText('1/10장').waitFor({ timeout: 30000 })
+await worker.getByRole('button', { name: '완료로 저장' }).click()
+await staffSee(worker, ['완료', '처리 중', '배정됨', '접수됨'])
+await worker.fill('#memo', '직원끼리 보는 메모')
+await worker.getByRole('button', { name: '메모 저장' }).click()
+await worker.getByRole('button', { name: '저장됨' }).waitFor()
+ok('처리 중, 완료(안내와 사진), 내부 메모')
+await page.goto(link)
 await see(['완료', '처리 중', '배정됨', '접수됨'])
+assert.ok(!(await page.locator('.pane').innerText()).includes('직원끼리 보는 메모'), '내부 메모는 입주민에게 안 보임')
+assert.ok(!(await page.locator('.pane').innerText()).includes('점검 담당'), '직원 이름은 입주민에게 안 보임')
+await page.getByText('버튼 부품을 교체했어요').waitFor()
 assert.equal(await page.locator('.timeline .photos .view').count(), 1)
 assert.equal(await button('삭제하기').count(), 0, '확인을 시작한 뒤에는 지울 수 없음')
 await page.fill('#memo', '다시 꺼졌어요')
@@ -86,7 +147,7 @@ await button('다시 요청하기').click()
 await see(['재검토 요청', '완료', '처리 중', '배정됨', '접수됨'])
 await page.getByText('다시 꺼졌어요').waitFor()
 assert.equal(await button('다시 요청하기').count(), 0)
-ok('조회 링크 복사, 진행 과정, 처리 결과 사진, 다시 요청')
+ok('입주민: 조회 링크 복사, 진행 과정, 처리 결과 사진, 다시 요청')
 
 const friend = await (await browser.newContext()).newPage()
 if (!MOCK) {
@@ -173,7 +234,28 @@ if (!MOCK) {
     ['접수번호로 조회', await api.post(`${base}/api/report`, { data: { token: x.no } }), 404], ['긴 이유', await act(x.token, 'reopen', '가'.repeat(201)), 400],
     ['남의 열쇠로 삭제', await own('delete', { token: x.token, key: crypto.randomUUID() }), 403], ['남의 열쇠로 불러오기', await own('load', { token: x.token, key: crypto.randomUUID() }), 403],
   ]) assert.equal(res.status(), status, name)
-  await act(x.token, 'demo-complete')
+  const staffApi = (role, token = CHECK) => (path, data) => api.fetch(`${base}/api/office/${path}`, { method: data ? 'POST' : 'GET', data, headers: { 'x-kok-auth': token, 'x-kok-test-role': role } })
+  const [asBoss, asWorker] = [staffApi('boss'), staffApi('worker')]
+  const rows = (await (await asBoss('reports')).json()).reports
+  const id = rows.find((r) => r.no === x.no).id
+  assert.equal((await api.get(`${base}/api/office/reports`)).status(), 401, '로그인 없이 목록')
+  assert.equal((await staffApi('boss', CHECK.slice(0, -6) + 'AAAAAA')('reports')).status(), 401, '가짜 신분증')
+  assert.equal((await asWorker('report', { id })).status(), 404, '맡지 않은 민원')
+  assert.equal((await asWorker('staff')).status(), 403, '담당자가 직원 목록')
+  const people = (await (await asBoss('staff')).json()).staff
+  const worker1 = people.find((p) => p.role === 'worker').id
+  assert.equal((await asWorker('assign', { id, staff: worker1, from: '접수됨' })).status(), 403, '담당자가 배정')
+  assert.ok(rows.every((r) => r.location === '자동 점검'), '다른 단지 민원은 보이지 않음')
+  const change = (to, memo = '') => async (from) => (await api.post(`${base}/api/office/status`, { headers: { 'x-kok-auth': CHECK }, multipart: { id, from, to, memo } })).status()
+  assert.equal(await change('완료', '건너뛰기')('접수됨'), 409, '순서를 건너뛴 완료')
+  assert.equal(await change('반려')('접수됨'), 400, '이유 없는 반려')
+  assert.equal((await asBoss('assign', { id, staff: worker1, from: '접수됨' })).status(), 200)
+  assert.equal(await change('처리 중')('배정됨'), 200)
+  assert.equal(await change('완료', '자동 점검 완료')('처리 중'), 200)
+  const invite = await (await asBoss('invite', { id: worker1 })).json()
+  assert.match(invite.code, /^[A-Za-z0-9_-]{32}$/)
+  assert.equal((await asWorker('invite', { id: worker1 })).status(), 403, '담당자가 초대')
+  ok('권한: 로그인, 단지, 역할, 처리 순서를 서버가 막음')
   assert.equal((await own('delete', { token: x.token, key })).status(), 409, '완료된 민원 삭제')
   assert.equal((await api.post(`${base}/api/own/edit`, { multipart: { token: x.token, key, category: '기타', text: '몰래 수정' } })).status(), 409, '완료된 민원 수정')
   const twice = await Promise.all([act(x.token, 'reopen'), act(x.token, 'reopen')])

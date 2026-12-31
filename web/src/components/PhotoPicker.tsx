@@ -85,7 +85,16 @@ function PickButton({ label, camera, disabled, onPick }: { label: string; camera
   )
 }
 
-export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (p: Photo[]) => void }) {
+interface PickerProps {
+  photos: Photo[]
+  onChange: (p: Photo[]) => void
+  title?: string
+  note?: string
+  /** 다른 카드 안에 넣을 때 테두리를 뺀다 */
+  plain?: boolean
+}
+
+export function PhotoPicker({ photos, onChange, title = '사진', note = '얼굴, 차량 번호, 집 안이 보이지 않게 찍어 주세요.', plain }: PickerProps) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -115,12 +124,13 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
   }
 
   return (
-    <div className="card">
+    <div className={plain ? '' : 'card'}>
       <div className="row between">
-        <span className="label">사진 <small>선택</small></span>
+        <span className="label">{title} <small>선택</small></span>
         <b aria-live="polite">{busy ? '넣는 중…' : `${photos.length}/${MAX_PHOTOS}장`}</b>
       </div>
-      <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요. 가까이 한 장, 멀리서 한 장이면 찾기 쉽습니다.</p>
+      {!plain && <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요. 가까이 한 장, 멀리서 한 장이면 찾기 쉽습니다.</p>}
+      {plain && <p className="sub sm gap">한 번에 여러 장을 고를 수 있어요.</p>}
       <PhotoGrid photos={photos} onRemove={remove}>
         {photos.length < MAX_PHOTOS && (
           <>
@@ -130,7 +140,7 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
         )}
       </PhotoGrid>
       {message && <p className="err" role="alert">{message}</p>}
-      <p className="sub sm after">얼굴, 차량 번호, 집 안이 보이지 않게 찍어 주세요. 촬영 위치 정보는 자동으로 지웁니다.</p>
+      <p className="sub sm after">{note} 촬영 위치 정보는 자동으로 지웁니다.</p>
     </div>
   )
 }

@@ -2,11 +2,11 @@
 // 쓰는 법: npm run check:layout -- http://localhost:8788   (CHROME=크롬 경로)
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { mock } from './mock.mjs'
+import { mock, signIn } from './mock.mjs'
 
 const base = process.argv[2] ?? 'http://localhost:8788'
 const sizes = [[320, 640], [390, 844], [884, 1000], [1024, 768], [1440, 900]]
-const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/s/none', '/guide', '/office', '/office/reports', '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
+const paths = ['/', '/r/demo/new?type=시설', '/r/no-such-qr', '/my', '/s/none', '/guide', '/office', '/office/reports', ...(process.env.MOCK ? ['/office/reports/o261229-004'] : []), '/office/locations', '/office/staff', '/office/settings', '/no-such-page']
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
 let bad = 0
@@ -14,6 +14,11 @@ for (const [width, height] of sizes) {
   const page = await browser.newPage({ viewport: { width, height } })
   page.on('pageerror', (e) => (bad++, console.log('오류', width, e.message)))
   if (process.env.MOCK) await mock(page)
+  await page.goto(base + '/office')
+  await page.getByRole('heading', { name: '관리사무소 로그인' }).waitFor()
+  await page.screenshot({ path: `shots/${width}_login.png` })
+  if (process.env.MOCK) await signIn(page)
+  else if (process.env.CHECK_TOKEN) await signIn(page, 'boss', process.env.CHECK_TOKEN)
   for (const path of paths) {
     await page.goto(base + path, { waitUntil: 'networkidle' })
     const r = await page.evaluate(() => ({

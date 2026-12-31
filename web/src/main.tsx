@@ -3,15 +3,15 @@ import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
-import { OfficeLayout } from './components/OfficeLayout'
 import { ResidentLayout } from './components/ResidentLayout'
 import { DEMO_PATH } from './lib/paths'
 import { Home } from './pages/Home'
 import { NewReport } from './pages/NewReport'
-import { Dashboard, Locations, Reports, Settings, Staff } from './pages/Office'
 import { EditReport } from './pages/EditReport'
 import { Track } from './pages/Track'
 import { Broken, Done, Guide, MyReports, NotFound } from './pages/Resident'
+
+const office = (name: keyof typeof import('./pages/officeBundle')) => async () => ({ Component: (await import('./pages/officeBundle'))[name] })
 
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to={DEMO_PATH} replace /> },
@@ -28,16 +28,20 @@ const router = createBrowserRouter([
       { path: '/guide', element: <Guide /> },
     ],
   },
+  { path: '/office/login', lazy: office('OfficeLogin'), errorElement: <Broken /> },
+  { path: '/office/auth', lazy: office('OfficeAuth'), errorElement: <Broken /> },
+  { path: '/office/join/:code', lazy: office('OfficeJoin'), errorElement: <Broken /> },
   {
     path: '/office',
-    element: <OfficeLayout />,
+    lazy: office('OfficeLayout'),
     errorElement: <Broken />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'reports', element: <Reports /> },
-      { path: 'locations', element: <Locations /> },
-      { path: 'staff', element: <Staff /> },
-      { path: 'settings', element: <Settings /> },
+      { index: true, lazy: office('Dashboard') },
+      { path: 'reports', lazy: office('Reports') },
+      { path: 'reports/:id', lazy: office('Reports') },
+      { path: 'locations', lazy: office('Locations') },
+      { path: 'staff', lazy: office('Staff') },
+      { path: 'settings', lazy: office('Settings') },
     ],
   },
   { path: '*', element: <NotFound /> },

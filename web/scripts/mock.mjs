@@ -1,12 +1,49 @@
 // Supabase에 닿지 않는 곳에서 화면만 점검할 때 쓰는 가짜 응답
 import { readFileSync } from 'node:fs'
 const places = { demo: '지하주차장 B2 · C구역', 'demo-lift': '103동 엘리베이터 2호기', 'demo-bins': '105동 분리수거장', 'kok-autotest': '자동 점검' }
+const CHECK = Buffer.from('{}').toString('base64') + '.' + Buffer.from('{"iss":"mock"}').toString('base64') + '.x'
+/** 직원으로 들어간 것처럼 만든다. token을 주지 않으면 가짜 응답용 */
+export const signIn = (page, role = 'boss', token = CHECK) => page.addInitScript(([t, r]) => { sessionStorage.setItem('kok.check', t); sessionStorage.setItem('kok.check.role', r) }, [token, role])
+
 export async function mock(page) {
+  const staff = [['s0', '정지현', '관리소장', 'boss', [], ''], ['s1', '김도윤', '설비', 'worker', ['시설', '안전'], '평일 09:00~18:00'], ['s2', '이서연', '미화', 'worker', ['청소'], '평일 08:00~17:00'], ['s3', '박준호', '경비', 'worker', ['주차', '소음'], '매일 18:00~09:00']]
+    .map(([id, name, job, role, categories, hours]) => ({ id, name, job, role, categories, hours, active: true, joined: role === 'boss', me: role === 'boss' }))
   const saved = []
   const photo = 'data:image/jpeg;base64,' + readFileSync('public/photos/garden.jpg').toString('base64')
+  // 관리사무소 화면을 채울 예시 민원
+  const H = 3600e3
+  const sample = (no, place, category, text, status, hours, who, photoCount, repeat = 1) => ({ no, token: 'o' + no, location: places[place] ?? place, category, text, status, createdAt: new Date(Date.now() - hours * H).toISOString(), photoCount, photo: photoCount ? photo : null, who, repeat, memo: '', unit: '103동 702호', logs: [{ id: 1, status: '접수됨', by: '입주민', memo: null, at: new Date(Date.now() - hours * H).toISOString(), photos: [] }] })
+  const others = process.env.EMPTY ? [] : [sample('261229-004', 'demo', '시설', '기둥 옆 조명이 꺼져 어두워요', '처리 중', 52, 's1', 2, 3), sample('261230-002', 'demo-bins', '청소', '수거함 옆에 봉투가 쌓여 있어요', '배정됨', 9, 's2', 1), sample('261230-001', 'demo', '주차', '소방 구역에 차가 서 있어요', '접수됨', 5, null, 0), sample('261228-003', 'demo-lift', '시설', '버튼 불이 들어오지 않아요', '완료', 70, 's1', 1)]
+  const due = { 시설: 48, 청소: 24, 소음: 24, 주차: 24, 안전: 4, 기타: 48 }
+  const open = (s) => !['완료', '반려'].includes(s)
+  async function office(route, url, send) {
+    const path = url.pathname.split('/office')[1]
+    const role = route.request().headers()['x-kok-test-role']
+    const me = role === 'worker' ? staff[1] : staff[0]
+    const all = [...saved, ...others].filter((r) => role !== 'worker' || r.who === 's1')
+    const log = (r, status, memo, photos = []) => (r.logs.push({ id: r.logs.length + 1, status, by: me.name, memo, at: new Date().toISOString(), photos }), (r.status = status))
+    if (path === '/me') return send(200, { ...me, complex: '리버뷰 아파트' })
+    if (path === '/staff' && route.request().method() === 'GET') return send(200, { staff })
+    if (path === '/reports') return send(200, { reports: all.map((r) => { const late = open(r.status) && r.status !== '보류' && Date.now() - new Date(r.createdAt) > due[r.category] * H; const a = staff.find((s) => s.id === r.who); return { id: r.token, no: r.no, location: r.location, category: r.category, text: r.text, status: r.status, createdAt: r.createdAt, open: open(r.status), late, due: due[r.category], repeat: r.repeat ?? 1, photoCount: r.photoCount, photo: r.photo, assignee: a ? { id: a.id, name: a.name } : null } }).sort((a, b) => b.late - a.late || b.open - a.open || !!a.assignee - !!b.assignee) })
+    if (path === '/status') {
+      const raw = (route.request().postDataBuffer() ?? Buffer.from('')).toString('latin1')
+      const field = (k) => Buffer.from(raw.match(new RegExp(`name="${k}"\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`))?.[1] ?? '', 'latin1').toString('utf8')
+      log(all.find((r) => r.token === field('id')), field('to'), field('memo') || null, Array(raw.split('name="photos"').length - 1).fill(0).map((_, i) => `${photo}#r${i}`))
+      return send(200, { ok: true })
+    }
+    const d = route.request().postDataJSON()
+    if (path === '/staff') { const s = staff.find((x) => x.id === d.id); s ? Object.assign(s, d) : staff.push({ ...d, id: `s${staff.length}`, role: 'worker', joined: false, me: false }); return send(200, { ok: true }) }
+    if (path === '/invite') return send(200, { code: 'i'.repeat(32) })
+    const r = all.find((x) => x.token === d.id)
+    if (path === '/report') return send(200, { id: r.token, unit: role === 'worker' ? '103동' : r.unit ?? null, email: true, memo: r.memo ?? '', photos: Array(r.photoCount).fill(0).map((_, i) => `${photo}#${i}`), logs: r.logs })
+    if (path === '/assign') { const s = staff.find((x) => x.id === d.staff); r.who = s.id; log(r, ['접수됨', '확인 중', '재검토 요청'].includes(r.status) ? '배정됨' : r.status, `담당자가 정해졌어요 (${s.job})`); return send(200, { ok: true }) }
+    if (path === '/memo') { r.memo = d.memo; return send(200, { ok: true }) }
+    return send(404, { error: { code: 'NOT_FOUND', message: '없는 주소예요' } })
+  }
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url())
     const send = (status, json) => route.fulfill({ status, json })
+    if (url.pathname.includes('/api/office/')) return office(route, url, send)
     if (url.pathname.endsWith('/health')) return send(200, { ok: true })
     if (url.pathname.endsWith('/location')) {
       const name = places[url.searchParams.get('token')]
@@ -30,11 +67,6 @@ export async function mock(page) {
       const r = saved.find((x) => x.token === token)
       if (!r) return send(404, { error: { code: 'REPORT_NOT_FOUND', message: '찾을 수 없는 링크예요' } })
       const log = (status, by, m = null, photos = []) => (r.logs.push({ id: r.logs.length + 1, status, by, memo: m, at: new Date().toISOString(), photos }), (r.status = status))
-      if (action === 'demo-complete') {
-        log('배정됨', '관리사무소', '담당자가 정해졌어요 (예시)')
-        log('처리 중', '관리사무소', '현장을 확인하고 있어요 (예시)')
-        log('완료', '관리사무소', '고장 난 부분을 고쳤어요 (예시)', r.photo ? [photo] : [])
-      }
       if (action === 'reopen') log('재검토 요청', '입주민', memo || null)
       return send(200, { ...r, demo: true, photos: Array(r.photoCount).fill(0).map((_, i) => `${photo}#${i}`), canCancel: r.status === '접수됨', reopenUntil: r.status === '완료' ? new Date(Date.now() + 7 * 864e5).toISOString() : null })
     }
