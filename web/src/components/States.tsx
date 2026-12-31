@@ -14,7 +14,7 @@ export const Failed = ({ error, retry }: { error: ApiError; retry: () => void })
 )
 export const UnknownQr = () => (
   <div className="card stack" role="alert">
-    <h2>등록되지 않은 QR이에요</h2>
+    <h1>등록되지 않은 QR이에요</h1>
     <p>QR이 바뀌었거나 떼어 낸 위치일 수 있어요. 가까운 다른 QR을 찍거나 관리사무소에 직접 알려 주세요.</p>
   </div>
 )
