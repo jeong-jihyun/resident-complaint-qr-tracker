@@ -272,7 +272,7 @@ ok('위치 추가, 중복 거절, QR을 읽으면 그 위치의 접수 화면')
     ok('소식: 잘못된 입력 6가지와 로그인 없는 요청 거절, 확인 전 전단지는 목록에 없음')
   } else ok('종이 전단지 펴서 보내기, 확인 전에는 보이지 않음')
 }
-if (MOCK) await boss.goto(`${base}/office/locations`)
+await boss.goto(`${base}/office/locations`)
 await cardOf(spot).getByRole('button', { name: '사용 중지' }).click()
 await cardOf(spot).getByRole('button', { name: '다시 사용' }).waitFor()
 if (!MOCK) {
