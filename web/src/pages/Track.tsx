@@ -89,6 +89,7 @@ function Detail({ token, first }: { token: string; first: Tracked }) {
         <p className="body">{r.text}</p>
         {r.photos.length > 0 && <div className="after"><PhotoGrid photos={shown(r.photos)} /></div>}
       </div>
+      {r.erased && <div className="note"><Icon name="info" />보관 기간이 지나 사진과 동·호수, 이메일을 지웠어요. 처리 기록은 남아 있습니다.</div>}
       {r.canCancel && key && (
         <div>
           <div className="row two-btn">

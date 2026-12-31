@@ -144,11 +144,12 @@ function Form({ token, place }: { token: string; place: Place }) {
               <label className="label" htmlFor="email">처리 소식을 받을 이메일 <small>선택</small></label>
               <input id="email" type="email" value={form.email} aria-invalid={!!errors.email} aria-describedby="email-err" placeholder="name@example.com" onChange={(e) => set({ email: e.target.value })} onBlur={() => setErrors({ ...errors, email: validateStep(2, form).email })} />
               {err('email')}
+              <p className="sub sm after">조회 링크를 보내 드리고, 보류되거나 끝났을 때 알려 드려요. 광고는 보내지 않습니다.</p>
             </div>
           </div>
           <div className="card">
             <h3>개인정보 안내</h3>
-            <p className="sub gap">적어 주신 동·호수와 이메일은 민원 확인과 처리 안내에만 씁니다. 적지 않아도 접수됩니다.</p>
+            <p className="sub gap">적어 주신 동·호수와 이메일은 민원 확인과 처리 안내에만 씁니다. 적지 않아도 접수됩니다. 처리가 끝나고 {place.keep}일이 지나면 동·호수, 이메일, 사진을 저절로 지웁니다.</p>
             <label className="check">
               <input type="checkbox" checked={form.agreed} onChange={(e) => set({ agreed: e.target.checked })} />
               <b>안내를 확인했어요</b>

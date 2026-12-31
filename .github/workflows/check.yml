@@ -37,7 +37,7 @@ jobs:
         run: |
           for i in $(seq 1 40); do
             r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name=="Cloudflare Pages") | .conclusion')
-            [ "$r" = success ] && sleep 5 && exit 0
+            [ "$r" = success ] && sleep 30 && exit 0
             [ "$r" = failure ] && exit 1
             sleep 10
           done

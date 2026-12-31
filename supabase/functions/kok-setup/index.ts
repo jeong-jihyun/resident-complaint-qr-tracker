@@ -25,9 +25,9 @@ serve('kok-setup', async (route, req) => {
     return json({ locations: data })
   }
   if (route === 'GET /settings') {
-    const { data, error } = await db.from('kok_complexes').select('name,households,hours,due,keep_days').eq('id', me.complex_id).single()
+    const { data, error } = await db.from('kok_complexes').select('name,households,hours,due,keep_days,cleaned_at,cleaned_count').eq('id', me.complex_id).single()
     if (error) throw error
-    return json({ name: data.name, households: data.households, hours: data.hours, due: data.due, keep: data.keep_days })
+    return json({ name: data.name, households: data.households, hours: data.hours, due: data.due, keep: data.keep_days, cleanedAt: data.cleaned_at, cleaned: data.cleaned_count })
   }
   const input = (await req.json().catch(() => null)) ?? {}
   if (route === 'POST /locations') {

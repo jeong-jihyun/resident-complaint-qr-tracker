@@ -18,6 +18,9 @@ const FILTERS: Record<string, (r: Row) => boolean> = {
   전체: () => true,
 }
 
+const MAIL = { wait: '보내는 중', sent: '보냄', fail: '보내지 못함', skip: '보내지 않음', test: '점검용이라 보내지 않음' }
+const mailText = (d: Detail) => (d.erased ? '보관 기간이 지나 지움' : !d.email ? '신청 안 함' : d.mail ? `${d.mail.kind === '접수됨' ? '접수' : d.mail.kind} 안내 ${MAIL[d.mail.state]}` : '신청함')
+
 export function Reports() {
   const me = useMe()
   const { id } = useParams()
@@ -95,8 +98,8 @@ function Panel({ row, version, back, notice, onChange }: { row: Row; version: nu
               <dl className="kv after">
                 <dt>유형</dt><dd>{row.category}</dd>
                 <dt>접수</dt><dd>{when(row.createdAt)} ({ago(row.createdAt)})</dd>
-                <dt>동·호수</dt><dd>{d.unit ?? '적지 않음'}</dd>
-                <dt>이메일 안내</dt><dd>{d.email ? '신청함' : '신청 안 함'}</dd>
+                <dt>동·호수</dt><dd>{d.unit ?? (d.erased ? '보관 기간이 지나 지움' : '적지 않음')}</dd>
+                <dt>이메일 안내</dt><dd>{mailText(d)}</dd>
               </dl>
             </div>
             {row.repeat > 2 && (

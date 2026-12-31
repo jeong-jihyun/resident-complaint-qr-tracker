@@ -10,7 +10,7 @@ export async function mock(page) {
     .map(([id, name, job, role, categories, hours]) => ({ id, name, job, role, categories, hours, active: true, joined: role === 'boss', me: role === 'boss' }))
   const saved = []
   const photo = 'data:image/jpeg;base64,' + readFileSync('public/photos/garden.jpg').toString('base64')
-  const complex = { name: '리버뷰 아파트', households: 640, hours: '평일 09:00~18:00', keep: 90, due: { 시설: 48, 청소: 24, 소음: 24, 주차: 24, 안전: 4, 기타: 48 } }
+  const complex = { name: '리버뷰 아파트', households: 640, hours: '평일 09:00~18:00', keep: 90, cleanedAt: new Date(Date.now() - 5 * 36e5).toISOString(), cleaned: 2, due: { 시설: 48, 청소: 24, 소음: 24, 주차: 24, 안전: 4, 기타: 48 } }
   const spots = [['demo', '공용', 2, 2], ['demo-lift', '103동', 1, 0], ['demo-bins', '105동', 1, 1]].map(([token, building, total, open], i) => ({ id: `p${i}`, building, name: places[token], token, active: true, total, open }))
   // 관리사무소 화면을 채울 예시 민원
   const H = 3600e3
@@ -37,7 +37,7 @@ export async function mock(page) {
     if (path === '/staff') { const s = staff.find((x) => x.id === d.id); s ? Object.assign(s, d) : staff.push({ ...d, id: `s${staff.length}`, role: 'worker', joined: false, me: false }); return send(200, { ok: true }) }
     if (path === '/invite') return send(200, { code: 'i'.repeat(32) })
     const r = all.find((x) => x.token === d.id)
-    if (path === '/report') return send(200, { id: r.token, unit: role === 'worker' ? '103동' : r.unit ?? null, email: true, memo: r.memo ?? '', photos: Array(r.photoCount).fill(0).map((_, i) => `${photo}#${i}`), logs: r.logs })
+    if (path === '/report') return send(200, { id: r.token, unit: role === 'worker' ? '103동' : r.unit ?? null, email: true, erased: false, mail: { kind: r.status === '완료' ? '완료' : '접수됨', state: 'sent' }, memo: r.memo ?? '', photos: Array(r.photoCount).fill(0).map((_, i) => `${photo}#${i}`), logs: r.logs })
     if (path === '/assign') { const s = staff.find((x) => x.id === d.staff); r.who = s.id; log(r, ['접수됨', '확인 중', '재검토 요청'].includes(r.status) ? '배정됨' : r.status, `담당자가 정해졌어요 (${s.job})`); return send(200, { ok: true }) }
     if (path === '/memo') { r.memo = d.memo; return send(200, { ok: true }) }
     return send(404, { error: { code: 'NOT_FOUND', message: '없는 주소예요' } })
@@ -89,7 +89,7 @@ export async function mock(page) {
     if (url.pathname.endsWith('/health')) return send(200, { ok: true })
     if (url.pathname.endsWith('/location')) {
       const name = places[url.searchParams.get('token')]
-      return name ? send(200, { name, complex: '리버뷰 아파트', demo: true }) : send(404, { error: { code: 'LOCATION_NOT_FOUND', message: '등록되지 않은 QR이에요' } })
+      return name ? send(200, { name, complex: '리버뷰 아파트', demo: true, keep: 90 }) : send(404, { error: { code: 'LOCATION_NOT_FOUND', message: '등록되지 않은 QR이에요' } })
     }
     if (url.pathname.endsWith('/own/load')) {
       const r = saved.find((x) => x.token === route.request().postDataJSON().token)

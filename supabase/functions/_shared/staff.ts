@@ -68,6 +68,8 @@ export const serve = (name: string, handle: (route: string, req: Request) => Pro
   Deno.serve(async (req) => {
     const route = `${req.method} ${new URL(req.url).pathname.replace(new RegExp(`^/${name}`), '')}`
     try {
+      // 보낸 것을 다 읽기 전에 거절하면 사진이 큰 요청은 응답이 멈출 때가 있어 먼저 끝까지 읽는다
+      if (req.body) req = new Request(req.url, { method: req.method, headers: req.headers, body: await req.arrayBuffer() })
       return await handle(route, req)
     } catch (e) {
       if (e instanceof Fail) return json({ error: { code: e.code, message: e.message } }, e.status)

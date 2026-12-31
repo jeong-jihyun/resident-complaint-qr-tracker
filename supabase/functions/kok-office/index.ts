@@ -38,7 +38,7 @@ async function list(me: Staff) {
 }
 
 async function detail(me: Staff, id: string) {
-  let q = db.from('kok_reports').select('id,unit,email,memo,kok_photos(path,kind,sort,log_id),kok_status_logs(id,from_status,to_status,memo,actor,created_at,kok_staff(name))').eq('id', id).eq('complex_id', me.complex_id)
+  let q = db.from('kok_reports').select('id,unit,email,memo,erased_at,kok_mails(id,kind,state),kok_photos(path,kind,sort,log_id),kok_status_logs(id,from_status,to_status,memo,actor,created_at,kok_staff(name))').eq('id', id).eq('complex_id', me.complex_id)
   if (me.role !== 'boss') q = q.eq('assignee_id', me.id)
   const { data: r, error } = await q.maybeSingle()
   if (error) throw error
@@ -50,7 +50,8 @@ async function detail(me: Staff, id: string) {
   const unit = r.unit as string | null
   const shown = !unit ? null : me.role === 'boss' ? unit : unit.match(/^\s*(\d{1,4}\s*동)/)?.[1] ?? '적음 (관리소장만 볼 수 있어요)'
   return json({
-    id: r.id, unit: shown, email: !!r.email, memo: r.memo,
+    id: r.id, unit: shown, email: !!r.email, erased: !!r.erased_at, memo: r.memo,
+    mail: (r.kok_mails as { id: number; kind: string; state: string }[]).sort((a, b) => b.id - a.id).map((m) => ({ kind: m.kind, state: m.state }))[0] ?? null,
     photos: photos.filter((p) => p.kind === 'report').flatMap((p) => urls.get(p.path) ?? []),
     logs: logs.map((l) => ({
       id: l.id, status: l.from_status === '접수됨' && l.to_status === '접수됨' ? '내용 수정' : l.to_status, memo: l.memo, by: l.kok_staff?.name ?? l.actor, at: l.created_at,

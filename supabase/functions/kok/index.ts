@@ -36,10 +36,11 @@ function newToken() {
 
 async function findLocation(token: string | null) {
   if (!token || !TOKEN.test(token)) throw new Fail(404, 'LOCATION_NOT_FOUND', '등록되지 않은 QR이에요')
-  const { data, error } = await db.from('kok_locations').select('id,name,is_demo,kok_complexes(name)').eq('qr_token', token).eq('active', true).maybeSingle()
+  const { data, error } = await db.from('kok_locations').select('id,name,is_demo,kok_complexes(name,keep_days)').eq('qr_token', token).eq('active', true).maybeSingle()
   if (error) throw error
   if (!data) throw new Fail(404, 'LOCATION_NOT_FOUND', '등록되지 않은 QR이에요')
-  return { id: data.id as string, name: data.name as string, demo: data.is_demo as boolean, complex: (data.kok_complexes as unknown as { name: string }).name }
+  const c = data.kok_complexes as unknown as { name: string; keep_days: number }
+  return { id: data.id as string, name: data.name as string, demo: data.is_demo as boolean, complex: c.name, keep: c.keep_days }
 }
 
 async function createReport(req: Request) {
@@ -131,7 +132,7 @@ async function lookup(req: Request) {
 /** 조회 링크로 보는 진행 상황. 동·호수, 이메일, 직원 이름은 돌려주지 않는다 */
 async function viewReport(token: string) {
   const { data: r, error } = await db.from('kok_reports')
-    .select('no,category,body,status,created_at,kok_locations(name,is_demo),kok_photos(path,kind,sort,log_id),kok_status_logs(id,to_status,memo,actor,created_at)')
+    .select('no,category,body,status,created_at,erased_at,kok_locations(name,is_demo),kok_photos(path,kind,sort,log_id),kok_status_logs(id,to_status,memo,actor,created_at)')
     .eq('lookup_token', token).maybeSingle()
   if (error) throw error
   if (!r) throw new Fail(404, 'REPORT_NOT_FOUND', '찾을 수 없는 링크예요')
@@ -147,7 +148,7 @@ async function viewReport(token: string) {
     no: r.no, category: r.category, text: r.body, status: r.status, createdAt: r.created_at, location: place.name, demo: place.is_demo,
     photos: pick((p) => p.kind === 'report'),
     logs: logs.map((l) => ({ id: l.id, status: l.to_status, memo: l.memo, by: l.actor === '입주민' ? '입주민' : '관리사무소', at: l.created_at, photos: pick((p) => p.log_id === l.id) })),
-    canCancel: r.status === '접수됨', reopenUntil: until > Date.now() ? new Date(until).toISOString() : null,
+    canCancel: r.status === '접수됨', erased: !!r.erased_at, reopenUntil: until > Date.now() ? new Date(until).toISOString() : null,
   })
 }
 
@@ -156,21 +157,7 @@ async function act(req: Request) {
   const text = typeof memo === 'string' ? memo.trim() : ''
   if (text.length > 200) throw new Fail(400, 'VALIDATION_FAILED', '200자까지 적을 수 있어요')
   await allow('act:' + (await hash(token)), 20, 60)
-  if (action === 'demo-complete') {
-    const { data: log, error } = await db.rpc('kok_demo_complete', { p_lookup: token })
-    if (error) throw error
-    if (!log) throw new Fail(409, 'BAD_STATE', '지금은 할 수 없어요. 화면을 새로 열어 주세요')
-    // 처리 결과 사진 자리를 보여 주려고 접수 사진 한 장을 그대로 복사해 둔다
-    const { data: r } = await db.from('kok_reports').select('id,kok_photos(path,sort,kind,log_id)').eq('lookup_token', token).single()
-    const from = (r?.kok_photos as Photo[] | undefined)?.filter((p) => p.kind === 'report').sort((a, b) => a.sort - b.sort)[0]
-    if (r && from) {
-      const path = `${r.id}/result-${log}.jpg`
-      const { error: e } = await db.storage.from('kok-photos').copy(from.path, path)
-      if (!e) await db.from('kok_photos').insert({ report_id: r.id, kind: 'result', path, sort: 1, log_id: log })
-    }
-    return viewReport(token)
-  }
-  if (action !== 'reopen' && action !== 'cancel') throw new Fail(400, 'BAD_REQUEST', '보낸 내용을 읽지 못했어요')
+  if (action !== 'reopen') throw new Fail(400, 'BAD_REQUEST', '보낸 내용을 읽지 못했어요')
   const { data, error } = await db.rpc('kok_resident_action', { p_lookup: token, p_action: action, p_memo: text })
   if (error) throw error
   if (data === 'NOT_FOUND') throw new Fail(404, 'REPORT_NOT_FOUND', '찾을 수 없는 링크예요')
@@ -189,8 +176,8 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
     if (route === 'GET /location') {
-      const { name, complex, demo } = await findLocation(url.searchParams.get('token'))
-      return json({ name, complex, demo })
+      const { name, complex, demo, keep } = await findLocation(url.searchParams.get('token'))
+      return json({ name, complex, demo, keep })
     }
     if (route === 'POST /reports') return await createReport(req)
     if (route === 'POST /report') return await viewReport((await lookup(req)).token)

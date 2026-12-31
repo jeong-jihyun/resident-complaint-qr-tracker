@@ -39,6 +39,7 @@ export function Done() {
         <h2>나만의 조회 링크</h2>
         <p className="sub">이 링크를 가진 사람만 진행 상황을 볼 수 있어요. 접수번호로는 조회되지 않습니다.</p>
         <CopyLink token={r.token} />
+        {r.email && <div className="note"><Icon name="info" /><div><b>{r.email}</b>로도 이 링크를 보내 드려요. 몇 분이 지나도 없으면 스팸함을 확인해 주세요.</div></div>}
         <p className="sub sm">{r.kept ? '이 휴대폰의 ‘내 민원’에도 남겨 두었어요.' : '이 브라우저는 저장이 막혀 있어요. 링크를 꼭 복사해 두세요.'}</p>
       </div>
       <Link className="btn full" to={`/s/${r.token}`}>진행 상황 보기</Link>
@@ -100,7 +101,7 @@ export function Guide() {
           </li>
           <li>
             <b>조회 링크로 확인해요</b>
-            <p className="sub">접수가 끝나면 나만의 링크를 드려요. 이메일을 적으면 처리 소식도 보내 드립니다.</p>
+            <p className="sub">접수가 끝나면 나만의 링크를 드려요. 이메일을 적으면 접수, 보류, 완료, 반려 소식도 보내 드립니다.</p>
           </li>
         </ol>
       </div>

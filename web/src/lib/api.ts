@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReportForm } from './reportForm'
 
-export interface Place { name: string; complex: string; demo: boolean }
+export interface Place { name: string; complex: string; demo: boolean; keep: number }
 export interface Receipt { no: string; token: string; createdAt: string }
 export interface MyReport {
   no: string; category: string; text: string; status: string; createdAt: string; token: string
@@ -49,6 +49,8 @@ export interface Tracked {
   photos: string[]
   logs: { id: number; status: string; memo: string | null; by: string; at: string; photos: string[] }[]
   canCancel: boolean
+  /** 보관 기간이 지나 동·호수, 이메일, 사진을 지운 민원 */
+  erased: boolean
   reopenUntil: string | null
 }
 export const fetchReport = (token: string) => post<Tracked>('/report', { token })

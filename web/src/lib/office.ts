@@ -38,19 +38,19 @@ export interface Row {
   assignee: { id: string; name: string } | null
 }
 export interface Detail {
-  id: string; unit: string | null; email: boolean; memo: string; photos: string[]
+  id: string; unit: string | null; email: boolean; erased: boolean; mail: { kind: string; state: 'wait' | 'sent' | 'fail' | 'skip' | 'test' } | null; memo: string; photos: string[]
   logs: { id: number; status: string; memo: string | null; by: string; at: string; photos: string[] }[]
 }
 export interface Member { id: string; name: string; job: string; role: 'boss' | 'worker'; categories: string[]; hours: string; active: boolean; joined: boolean; me: boolean }
 
 export interface Place { id: string; building: string; name: string; token: string; active: boolean; total: number; open: number }
-export interface Setup { name: string; households: number | null; hours: string; due: Record<string, number>; keep: number }
+export interface Setup { name: string; households: number | null; hours: string; due: Record<string, number>; keep: number; cleanedAt: string | null; cleaned: number }
 
 export const office = {
   locations: () => ask<{ locations: Place[] }>('/setup/locations').then((d) => d.locations),
   saveLocation: (p: { id?: string; building: string; name: string; active: boolean }) => post('/setup/locations', p),
   settings: () => ask<Setup>('/setup/settings'),
-  saveSettings: (s: Setup) => post('/setup/settings', s),
+  saveSettings: (s: Omit<Setup, 'cleanedAt' | 'cleaned'>) => post('/setup/settings', s),
   me: () => ask<Me>('/me'),
   reports: () => ask<{ reports: Row[] }>('/reports').then((d) => d.reports),
   report: (id: string) => post<Detail>('/report', { id }),
