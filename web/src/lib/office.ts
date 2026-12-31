@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { ApiError, call } from './api'
+import { save } from './storage'
 
 // 로그인에만 쓴다. 공개해도 되는 열쇠이고, 표는 직접 읽을 수 없다
 const URL_ = 'https://vvnbwfkmjaxgwjfrrbvk.supabase.co'
@@ -13,7 +14,7 @@ export async function login(provider: string) {
   if (error) throw new ApiError('LOGIN', '로그인 화면을 열지 못했어요. 다시 시도해 주세요')
 }
 export const finishLogin = async (code: string) => !(await auth().exchangeCodeForSession(code)).error
-export const logout = () => auth().signOut({ scope: 'local' })
+export const logout = () => { save('staff', null); return auth().signOut({ scope: 'local' }) }
 export const hasSession = async () => !!(await testAuth()) || !!(await auth().getSession()).data.session
 
 /** GitHub Actions 자동 점검이 넣어 주는 1회용 신분증. 서버가 진짜인지 확인하고 점검 단지만 열어 준다 */
@@ -30,7 +31,7 @@ export async function ask<T>(path: string, init: RequestInit = {}, seconds = 30)
 }
 const post = <T = { ok: true }>(path: string, data: unknown) => ask<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
 
-export interface Me { id: string; name: string; job: string; role: 'boss' | 'worker'; complex: string }
+export interface Me { id: string; name: string; job: string; role: 'boss' | 'worker'; complex: string; /** 입주민 화면을 열어 볼 위치. 쓰는 QR이 없으면 null */ place: string | null }
 export interface Row {
   id: string; no: string; location: string; category: string; text: string; status: string; createdAt: string
   open: boolean; late: boolean; due: number; repeat: number; photoCount: number; photo: string | null

@@ -121,13 +121,13 @@ export function OfficeSkeleton() {
   if (['login', 'auth', 'join'].some(at)) return null
   const body = at('reports') ? <ReportsSkeleton open={/reports\/./.test(path)} />
     : at('locations') ? <><h1>위치 QR</h1><PlacesSkeleton /></>
-    : at('news') ? <><h1>소식</h1><StaffSkeleton /></>
+    : at('news') ? <><h1>소식 관리</h1><StaffSkeleton /></>
     : at('staff') ? <><h1>담당자</h1><StaffSkeleton /></>
     : at('settings') ? <><h1>설정</h1><SettingsSkeleton /></>
     : <DashboardSkeleton />
   return (
     <>
-      <header className="top"><Brand /><span className="sks" aria-hidden="true"><S w={92} h={14} /></span></header>
+      <header className="top"><span className="row"><Brand /><span className="desk">관리사무소</span></span><span className="sks" aria-hidden="true"><S w={128} h={44} /></span></header>
       <div className="office">
         <div className="side sks" aria-hidden="true">{times(6).map((i) => <span className="skm" key={i}><S w={22} h={22} /><S w={64} h={14} /></span>)}</div>
         <main className="main stack">{body}</main>

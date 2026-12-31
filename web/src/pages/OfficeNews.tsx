@@ -38,7 +38,7 @@ export function NewsAdmin() {
   const waiting = (all ?? []).filter((n) => n.state === 'wait').length
   return (
     <>
-      <div className="row between wrap"><h1>소식</h1><button className="btn small" onClick={() => { setNotice(''); setEditing('new'); scrollTo(0, 0) }}>소식 올리기</button></div>
+      <div className="row between wrap"><h1>소식 관리</h1><button className="btn small" onClick={() => { setNotice(''); setEditing('new'); scrollTo(0, 0) }}>소식 올리기</button></div>
       <p className="sub">관리소장과 담당자가 올리면 바로 보입니다. 입주민이 보낸 전단지는 ‘보이기’를 누르면 나옵니다.</p>
       {notice && <div className="note" role="status"><Icon name="ok" />{notice}</div>}
       {error && <p className="err" role="alert">{error}</p>}

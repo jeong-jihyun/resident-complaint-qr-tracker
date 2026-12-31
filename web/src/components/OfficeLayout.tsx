@@ -1,7 +1,8 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useLoad } from '../lib/api'
 import { office, type Me } from '../lib/office'
+import { save } from '../lib/storage'
 import { Brand, Icon, type IconName } from './Icon'
 import { Failed } from './States'
 import { OfficeSkeleton } from './Skeleton'
@@ -9,7 +10,7 @@ import { OfficeSkeleton } from './Skeleton'
 const MENU: [string, IconName, string][] = [
   ['/office', 'home', '현황'],
   ['/office/reports', 'list', '민원'],
-  ['/office/news', 'news', '소식'],
+  ['/office/news', 'news', '소식 관리'],
   ['/office/locations', 'qr', '위치 QR'],
   ['/office/staff', 'team', '담당자'],
   ['/office/settings', 'set', '설정'],
@@ -26,8 +27,11 @@ export function OfficeLayout() {
   const [last, setLast] = useState<Me>()
   if (me.state === 'ready' && me.data !== last) setLast(me.data)
   const { pathname } = useLocation()
-  if (me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code))
-    return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.error.code }} />
+  const out = me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code)
+  // 직원이 쓰는 기기에서만 입주민 화면에 돌아오는 버튼을 보여 준다. 권한과는 관계없는 표시다
+  useEffect(() => { if (out) save('staff', null); else if (me.state === 'ready') save('staff', true) }, [out, me.state])
+  if (out)
+    return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.state === 'error' ? me.error.code : 'LOGIN' }} />
   const who = me.state === 'ready' ? me.data : last
   if (!who) return me.state === 'error' ? <main className="lost"><Failed {...me} /></main> : <OfficeSkeleton />
   // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
@@ -43,10 +47,14 @@ export function OfficeLayout() {
     <RefreshContext.Provider value={() => setTurn((t) => t + 1)}>
     <MeContext.Provider value={who}>
       <header className="top">
-        <Link to="/office" aria-label="콕접수 관리사무소 현황">
+        <Link className="row" to="/office" aria-label="콕접수 관리사무소 현황">
           <Brand />
+          <span className="desk">관리사무소</span>
         </Link>
-        <span className="sub">{who.complex}</span>
+        <span className="row">
+          <span className="sub wide">{who.complex}</span>
+          {who.place && <Link className="btn line small" to={`/r/${who.place}`}>입주민 화면 보기</Link>}
+        </span>
       </header>
       <div className="office">
         <nav className="side" aria-label="메뉴">

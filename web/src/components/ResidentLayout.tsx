@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router-dom'
 import { Brand, Icon, type IconName } from './Icon'
 import { PhotoSlider } from './PhotoSlider'
 import { reportPath } from '../lib/paths'
+import { load } from '../lib/storage'
 
 const tabs = (home: string): [string, IconName, string][] => [
   [home, 'home', '접수'],
@@ -25,6 +26,7 @@ export function ResidentLayout() {
         <Link to={token ? `/r/${token}` : reportPath()} aria-label="콕접수 처음 화면">
           <Brand />
         </Link>
+        {load('staff', false) && <Link className="btn line small" to="/office">관리사무소로</Link>}
       </header>
       <PhotoSlider />
       <main className="pane stack">

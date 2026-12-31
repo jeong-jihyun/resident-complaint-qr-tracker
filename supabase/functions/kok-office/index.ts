@@ -105,7 +105,12 @@ async function handle(route: string, req: Request) {
     return json({ ok: true })
   }
   const me = await staff(req)
-  if (route === 'GET /me') return json({ id: me.id, name: me.name, job: me.job, role: me.role, complex: me.kok_complexes.name })
+  if (route === 'GET /me') {
+    // 직원이 입주민 화면을 바로 열어 볼 위치
+    const { data, error } = await db.from('kok_locations').select('qr_token').eq('complex_id', me.complex_id).eq('active', true).order('created_at').limit(1)
+    if (error) throw error
+    return json({ id: me.id, name: me.name, job: me.job, role: me.role, complex: me.kok_complexes.name, place: data[0]?.qr_token ?? null })
+  }
   if (route === 'GET /reports') return list(me)
   if (route === 'POST /status') return changeStatus(me, req)
   if (route === 'GET /staff') {

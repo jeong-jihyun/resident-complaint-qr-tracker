@@ -24,7 +24,7 @@ export async function mock(page) {
     const me = role === 'worker' ? staff[1] : staff[0]
     const all = [...saved, ...others].filter((r) => role !== 'worker' || r.who === 's1')
     const log = (r, status, memo, photos = []) => (r.logs.push({ id: r.logs.length + 1, status, by: me.name, memo, at: new Date().toISOString(), photos }), (r.status = status))
-    if (path === '/me') return send(200, { ...me, complex: complex.name })
+    if (path === '/me') return send(200, { ...me, complex: complex.name, place: 'demo' })
     if (path === '/staff' && route.request().method() === 'GET') return send(200, { staff })
     if (path === '/reports') return send(200, { reports: all.map((r) => { const late = open(r.status) && r.status !== '보류' && Date.now() - new Date(r.createdAt) > due[r.category] * H; const a = staff.find((s) => s.id === r.who); return { id: r.token, no: r.no, location: r.location, category: r.category, text: r.text, status: r.status, createdAt: r.createdAt, open: open(r.status), late, due: due[r.category], repeat: r.repeat ?? 1, photoCount: r.photoCount, photo: r.photo, assignee: a ? { id: a.id, name: a.name } : null } }).sort((a, b) => b.late - a.late || b.open - a.open || !!a.assignee - !!b.assignee) })
     if (path === '/status') {

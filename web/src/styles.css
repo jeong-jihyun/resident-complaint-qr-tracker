@@ -50,6 +50,10 @@ textarea { min-height: 120px; resize: vertical; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
 
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.top .desk { padding: 3px 10px; border-radius: 99px; background: var(--soft); color: #8f3808; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.top .btn { white-space: nowrap; }
+.top .wide { display: none; }
+.home .top .btn { border-radius: 99px; box-shadow: var(--float); }
 .tabs { position: fixed; inset: auto 0 0; z-index: 10; display: flex; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 14px #d7d7d799; padding-bottom: env(safe-area-inset-bottom, 0); }
 .tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; font-size: 13px; font-weight: 600; color: var(--sub); }
 .tabs a.active { color: var(--btn); }
@@ -138,10 +142,11 @@ dialog::backdrop { background: #000000a6; }
 .split .detail, .split.open .list { display: none; }
 .split.open .detail { display: block; }
 
-@media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) { .top .wide { display: inline; } .tiles { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 900px) {
   .resident { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); }
-  .resident .top { position: absolute; inset: 6px auto auto 8px; background: none; border: 0; }
+  .resident .top { position: absolute; inset: 6px auto auto 8px; gap: 10px; background: none; border: 0; }
+  .resident .top .btn { border-radius: 99px; box-shadow: var(--float); }
   .resident .top .brand { padding: 6px 16px 6px 8px; border-radius: 99px; background: #fffffff0; box-shadow: var(--float); }
   .art, .home .art { display: block; position: sticky; top: 0; height: 100vh; }
   .slides { height: 100%; }
