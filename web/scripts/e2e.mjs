@@ -437,6 +437,43 @@ if (!MOCK) {
   assert.equal(await slow.locator('.sks').count(), 0)
   ok('불러오는 동안 스켈레톤이 보이고 내용이 오면 바뀜')
 }
+{
+  // 옆으로 밀어 메뉴 넘기기
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const phone = await ctx.newPage()
+  phone.on('pageerror', (e) => errors.push(e.message))
+  if (process.env.MOCK) await mock(phone)
+  const cdp = await ctx.newCDPSession(phone)
+  const swipe = async (x1, x2, y1 = 640, y2 = y1) => {
+    const at = (x, y) => [{ x, y }]
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x1, y1) })
+    for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x1 + ((x2 - x1) * i) / 5, y1 + ((y2 - y1) * i) / 5) })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await phone.waitForTimeout(700)
+  }
+  const at = () => new URL(phone.url()).pathname
+  await phone.goto(`${base}/r/demo`)
+  await phone.getByRole('button', { name: '시설' }).waitFor()
+  await swipe(300, 80, 200)
+  assert.equal(at(), '/r/demo', '사진 위에서는 사진만 넘어감')
+  await swipe(200, 180, 600, 400)
+  assert.equal(at(), '/r/demo', '위아래로 움직이면 그대로')
+  await phone.evaluate(() => scrollTo(0, 0))
+  await swipe(100, 320)
+  assert.equal(at(), '/r/demo', '첫 메뉴에서 앞으로 밀면 그대로')
+  await swipe(300, 80)
+  assert.equal(at(), '/news')
+  await swipe(300, 80)
+  assert.equal(at(), '/mart')
+  await swipe(100, 320)
+  assert.equal(at(), '/news')
+  await phone.goto(`${base}/r/demo/new?type=시설`)
+  await phone.locator('#text').waitFor()
+  await swipe(300, 80, 780)
+  assert.equal(at(), '/r/demo/new', '접수를 쓰는 중에는 넘어가지 않음')
+  await ctx.close()
+  ok('옆으로 밀어 메뉴 넘기기: 사진, 위아래 움직임, 접수 쓰기에서는 그대로')
+}
 assert.deepEqual(errors, [])
 await browser.close()
 console.log('모두 통과')

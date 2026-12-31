@@ -7,6 +7,8 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
+/* 옆으로 미는 동작을 브라우저의 뒤로 가기가 가로채지 않게 한다. 화면 가장자리의 휴대폰 뒤로 가기는 그대로다 */
+html, body { overscroll-behavior-x: none; }
 body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, p, dl, dd, ol, figure { margin: 0; }
 h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
@@ -267,6 +269,16 @@ a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
 .tabs.six a { font-size: 12px; }
+/* 옆으로 밀어 메뉴를 넘길 때. 위쪽 이름과 아래 메뉴는 그대로 두고 내용만 움직인다 */
+html[data-slide] .top { view-transition-name: top; }
+html[data-slide] .tabs { view-transition-name: tabs; }
+html[data-slide]::view-transition-old(root) { animation: out .22s ease-in both; }
+html[data-slide]::view-transition-new(root) { animation: in .22s ease-out both; }
+html[data-slide='next'] { --from: 28%; --to: -28%; }
+html[data-slide='prev'] { --from: -28%; --to: 28%; }
+@keyframes out { to { opacity: 0; translate: var(--to) 0; } }
+@keyframes in { from { opacity: 0; translate: var(--from) 0; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 /* 종이 전단지 펴기 */
 .fix { width: min(720px, 100vw); height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .fix[open] { display: flex; flex-direction: column; gap: 14px; }

@@ -3,6 +3,7 @@ import { Brand, Icon, type IconName } from './Icon'
 import { PhotoSlider } from './PhotoSlider'
 import { reportPath } from '../lib/paths'
 import { load } from '../lib/storage'
+import { useSwipeTabs } from '../lib/swipe'
 
 const tabs = (home: string): [string, IconName, string][] => [
   [home, 'home', '접수'],
@@ -20,6 +21,7 @@ export function ResidentLayout() {
   const form = adding || editing || sending
   const token = useParams().token
   const home2 = token ? `/r/${token}` : reportPath()
+  useSwipeTabs(tabs(home2).map(([to]) => to))
   return (
     <div className={`resident ${home ? 'home' : ''}`}>
       <header className="top">
