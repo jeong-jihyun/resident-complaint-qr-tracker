@@ -28,7 +28,7 @@ export function ResidentLayout() {
         <Link to={token ? `/r/${token}` : reportPath()} aria-label="콕접수 처음 화면">
           <Brand />
         </Link>
-        {load('staff', false) && <Link className="btn line small" to="/office">관리사무소로</Link>}
+        {load('staffDevice', false) && <Link className="btn line small" to="/office">관리사무소로</Link>}
       </header>
       <PhotoSlider />
       <main className="pane stack">

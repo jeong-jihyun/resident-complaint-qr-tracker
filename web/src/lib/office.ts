@@ -2,9 +2,12 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { ApiError, call } from './api'
 import { save } from './storage'
 
+/** 화면을 쓰는 중에 로그인이 풀렸음을 알리는 이름 */
+export const LOGIN_LOST = 'kok-login-lost'
 // 로그인에만 쓴다. 공개해도 되는 열쇠이고, 표는 직접 읽을 수 없다
 const URL_ = 'https://vvnbwfkmjaxgwjfrrbvk.supabase.co'
 const KEY = 'sb_publishable_euxWhCbSijGQmKVjqc5imQ_sxpbcxJ_'
+// 로그인 정보는 'kok.staff'에 저장된다. storage.ts의 save('staff')와 같은 자리이므로 그 이름을 쓰면 안 된다
 let client: SupabaseClient | undefined
 const auth = () => (client ??= createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: false, storageKey: 'kok.staff' } })).auth
 
@@ -14,13 +17,21 @@ export async function login(provider: string) {
   if (error) throw new ApiError('LOGIN', '로그인 화면을 열지 못했어요. 다시 시도해 주세요')
 }
 export const finishLogin = async (code: string) => !(await auth().exchangeCodeForSession(code)).error
-export const logout = () => { save('staff', null); return auth().signOut({ scope: 'local' }) }
+export const logout = () => { save('staffDevice', null); return auth().signOut({ scope: 'local' }) }
 export const hasSession = async () => !!(await testAuth()) || !!(await auth().getSession()).data.session
 
 /** GitHub Actions 자동 점검이 넣어 주는 1회용 신분증. 서버가 진짜인지 확인하고 점검 단지만 열어 준다 */
 const testAuth = async () => sessionStorage.getItem('kok.check')
 
 export async function ask<T>(path: string, init: RequestInit = {}, seconds = 30): Promise<T> {
+  try {
+    return await send<T>(path, init, seconds)
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'LOGIN' && path !== '/me') dispatchEvent(new Event(LOGIN_LOST))
+    throw e
+  }
+}
+async function send<T>(path: string, init: RequestInit, seconds: number): Promise<T> {
   const test = await testAuth()
   const token = test ?? (await auth().getSession()).data.session?.access_token
   if (!token) throw new ApiError('LOGIN', '로그인이 필요해요')

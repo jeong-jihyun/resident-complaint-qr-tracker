@@ -1,4 +1,5 @@
 // 이 휴대폰에만 남기는 값. 저장이 막힌 브라우저에서도 앱은 멈추지 않아야 한다
+// 'staff'는 로그인 정보가 쓰는 자리라 여기서 쓰지 않는다 (office.ts)
 const key = (k: string) => `kok.${k}`
 
 export function load<T>(k: string, fallback: T, session = false): T {
