@@ -1,4 +1,5 @@
 // Supabase에 닿지 않는 곳에서 화면만 점검할 때 쓰는 가짜 응답
+import { ITEMS, amounts, unit } from './fee-file.mjs'
 import { readFileSync } from 'node:fs'
 const places = { demo: '지하주차장 B2 · C구역', 'demo-lift': '103동 엘리베이터 2호기', 'demo-bins': '105동 분리수거장', 'kok-autotest': '자동 점검' }
 const CHECK = Buffer.from('{}').toString('base64') + '.' + Buffer.from('{"iss":"mock"}').toString('base64') + '.x'
@@ -69,11 +70,64 @@ export async function mock(page) {
     old ? Object.assign(old, row) : news.unshift(row)
     return send(200, { ok: true })
   }
+  // 관리비: 서버 함수 kok-fee와 같은 모양. FEES를 비우면(EMPTY) 첫 달을 올리기 전 화면
+  const homes = new Map()
+  const fees = []
+  const links = new Map()
+  const putFee = (month, due, items, rows) => {
+    let fresh = 0
+    for (const [dong, ho, area] of rows) { const k = `${dong}-${ho}`; if (!homes.has(k)) { homes.set(k, { dong, ho, area, code: homes.size ? `7K3M${[...String(homes.size).padStart(4, '0')].map((d) => 'ABCDEFGHJK'[d]).join('')}` : '7K3M92QF' }); fresh++ } }
+    const old = fees.find((f) => f.month === month)
+    const row = { id: old?.id ?? `f${fees.length}`, month, due, items, rows, homes: rows.length, on: true, saved: new Date(Date.now() - 2 * H).toISOString() }
+    old ? Object.assign(old, row) : fees.push(row)
+    fees.sort((a, b) => b.month.localeCompare(a.month))
+    return { homes: rows.length, fresh }
+  }
+  if (!process.env.EMPTY) {
+    for (const [month, due, factor] of [['2025-12', '2026-01-31', 1.05], ['2026-11', '2026-12-31', 0.8], ['2026-12', '2027-01-31', 1]])
+      putFee(month, due, ITEMS, Array(640).fill(0).map((_, i) => { const v = amounts(i, factor); return [...unit(i), 84.95, v, v.reduce((a, b) => a + b, 0)] }))
+    ;[...homes.values()].slice(1, 213).forEach((h, i) => links.set(`x${i}`, h))
+    links.set('mockkey', [...homes.values()][0])
+  }
+  const feeApi = (route, url, send) => {
+    const d = route.request().postDataJSON?.() ?? {}
+    const no = (status, code, message) => send(status, { error: { code, message } })
+    const path = url.pathname.split('/fee/')[1]
+    if (path === 'link') {
+      const h = [...homes.values()].find((x) => x.code === d.code)
+      if (!h) return no(404, 'BAD_CODE', '맞는 코드가 아니에요. 안내문을 다시 확인해 주세요')
+      const key = `key${links.size}`
+      links.set(key, h)
+      return send(200, { key })
+    }
+    if (path === 'view') {
+      const h = links.get(d.key)
+      if (!h) return no(404, 'NOT_LINKED', '연결이 끊어졌어요. 관리사무소에서 새 코드를 받아 다시 적어 주세요')
+      return send(200, { home: { dong: h.dong, ho: h.ho, area: h.area }, bills: fees.filter((f) => f.on).flatMap((f) => {
+        const mine = f.rows.find((r) => r[0] === h.dong && r[1] === h.ho)
+        const same = f.rows.filter((r) => r[2] === h.area)
+        const mean = (g) => Math.round(same.reduce((a, r) => a + g(r), 0) / same.length)
+        return mine ? [{ month: f.month, due: f.due, items: f.items, amounts: mine[3], total: mine[4], avg: same.length >= 5 ? { total: mean((r) => r[4]), amounts: f.items.map((_, i) => mean((r) => r[3][i])) } : null }] : []
+      }) })
+    }
+    if (path === 'unlink') return links.delete(d.key), send(200, { ok: true })
+    if (path === 'office') return send(200, { fees: fees.map(({ rows, items, ...f }) => f), homes: homes.size, linked: new Set(links.values()).size })
+    if (path === 'save') return send(200, putFee(d.month, d.due, d.items, d.rows))
+    if (path === 'show') return (fees.find((f) => f.id === d.id).on = d.on), send(200, { ok: true })
+    const used = new Set(links.values())
+    if (path === 'codes') return send(200, { homes: [...homes.values()].filter((h) => d.all || !used.has(h)).map(({ dong, ho, code }) => ({ dong, ho, code })) })
+    const h = homes.get(`${d.dong}-${d.ho}`)
+    if (!h) return no(404, 'NO_HOME', '올린 관리비에 없는 세대예요. 동과 호를 확인해 주세요')
+    for (const [k, v] of links) if (v === h) links.delete(k)
+    h.code = 'NEW2CDE3'
+    return send(200, { dong: h.dong, ho: h.ho, code: h.code })
+  }
   await page.route('**/api/**', async (route) => {
     if (process.env.SLOW) await new Promise((r) => setTimeout(r, +process.env.SLOW)) // 느린 인터넷 흉내
     const url = new URL(route.request().url())
     const send = (status, json) => route.fulfill({ status, json })
     if (url.pathname.includes('/api/news/')) return newsApi(route, url, send)
+    if (url.pathname.includes('/api/fee/')) return feeApi(route, url, send)
     if (url.pathname.includes('/api/office/')) return office(route, url, send)
     if (url.pathname.includes('/api/setup/')) {
       const d = route.request().method() === 'POST' ? route.request().postDataJSON() : null

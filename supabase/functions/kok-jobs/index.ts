@@ -56,6 +56,8 @@ async function clean() {
     await files(gone.flatMap((r) => r.kok_photos.map((p) => p.path)))
     for (let i = 0; i < gone.length; i += 50) must(await db.from('kok_reports').delete().in('id', gone.slice(i, i + 50).map((r) => r.id)))
     must(await db.from('kok_news').delete().eq('complex_id', c.id).lt('created_at', cut))
+    must(await db.from('kok_fees').delete().eq('complex_id', c.id).lt('saved_at', cut))
+    must(await db.from('kok_homes').delete().eq('complex_id', c.id).lt('created_at', cut))
     const spots = must(await db.from('kok_locations').select('id,kok_reports(id)').eq('complex_id', c.id).neq('qr_token', 'kok-autotest').lt('created_at', cut)) as { id: string; kok_reports: unknown[] }[]
     const empty = spots.filter((s) => !s.kok_reports.length).map((s) => s.id)
     if (empty.length) must(await db.from('kok_locations').delete().in('id', empty.slice(0, 50)))
@@ -64,6 +66,10 @@ async function clean() {
   const orphans = must(await db.rpc('kok_orphans', { p_limit: 1000 })) as string[]
   await files(orphans)
   must(await db.from('kok_mails').delete().neq('state', 'wait').lt('created_at', new Date(Date.now() - 30 * DAY).toISOString()))
+  // 4. 2년이 지난 관리비. 작년 같은 달과 비교하려고 그때까지 둔다
+  const two = new Date()
+  two.setUTCFullYear(two.getUTCFullYear() - 2)
+  must(await db.from('kok_fees').delete().lt('month', two.toISOString().slice(0, 7) + '-01'))
   const now = new Date().toISOString()
   for (const c of all) must(await db.from('kok_complexes').update({ cleaned_at: now, cleaned_count: count.get(c.id) ?? 0 }).eq('id', c.id))
   return { erased: old.length, orphans: orphans.length }

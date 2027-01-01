@@ -12,6 +12,7 @@ const MENU: [string, IconName, string][] = [
   ['/office', 'home', '현황'],
   ['/office/reports', 'list', '민원'],
   ['/office/news', 'news', '소식 관리'],
+  ['/office/fees', 'fee', '관리비'],
   ['/office/locations', 'qr', '위치 QR'],
   ['/office/staff', 'team', '담당자'],
   ['/office/settings', 'set', '설정'],
@@ -39,8 +40,9 @@ export function OfficeLayout() {
   useEffect(() => { if (out) save('staffDevice', null); else if (me.state === 'ready') save('staffDevice', true) }, [out, me.state])
   // 담당자는 맡은 민원만 본다. 막는 것은 서버가 하고, 여기서는 쓸 수 없는 메뉴를 숨긴다
   const role = (me.state === 'ready' ? me.data : last)?.role
-  const menu = role === 'boss' ? MENU : [...MENU.slice(0, 3), MENU[5]]
-  useSwipeTabs(role ? menu.map(([to]) => to) : [])
+  const menu = role === 'boss' ? MENU : [...MENU.slice(0, 3), MENU[6]]
+  // 폰 아래 메뉴는 6개까지만 들어가 담당자는 설정 안에 둔다. 옆으로 밀 때도 건너뛴다
+  useSwipeTabs(role ? menu.map(([to]) => to).filter((to) => to !== '/office/staff') : [])
   if (out)
     return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.state === 'error' ? me.error.code : 'LOGIN' }} />
   const who = me.state === 'ready' ? me.data : last
@@ -77,7 +79,7 @@ export function OfficeLayout() {
           <Outlet />
         </main>
         <nav className={`tabs ${menu.length > 5 ? 'six' : ''}`} aria-label="메뉴">
-          {links}
+          {links.filter((_, i) => menu.length < 7 || i !== 5)}
         </nav>
       </div>
     </MeContext.Provider>

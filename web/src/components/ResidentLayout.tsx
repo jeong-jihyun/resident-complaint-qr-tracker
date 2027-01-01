@@ -9,6 +9,7 @@ const tabs = (home: string): [string, IconName, string][] => [
   [home, 'home', '접수'],
   ['/news', 'news', '소식'],
   ['/mart', 'cart', '마트'],
+  ['/fee', 'fee', '관리비'],
   ['/my', 'list', '내 민원'],
   ['/guide', 'info', '이용 안내'],
 ]
@@ -33,7 +34,7 @@ export function ResidentLayout() {
       <PhotoSlider />
       <main className="pane stack">
         {!form && (
-          <nav className="tabs" aria-label="메뉴">
+          <nav className="tabs six" aria-label="메뉴">
             {tabs(home2).map(([to, icon, label]) => (
               <NavLink key={to} to={to} end={to === home2}>
                 <Icon name={icon} />

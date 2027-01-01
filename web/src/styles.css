@@ -269,6 +269,32 @@ a.news:hover, a.flyer:hover, .strip:hover { border-color: #8a8a8a; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input[type='date'], input[type='time'] { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 8px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; font-size: 16px; -webkit-appearance: none; appearance: none; }
 .tabs.six a { font-size: 12px; }
+/* 관리비 */
+.money { margin: 2px 0 4px; font-size: 34px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; }
+.code { letter-spacing: .12em; font-weight: 700; text-align: center; }
+.fbar { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 12px; font-size: 15px; }
+.fbar i { grid-column: 1 / -1; height: 12px; border-radius: 0 6px 6px 0; background: #bdbdbd; }
+.fbar.me i { background: var(--org); }
+.fees { width: 100%; border-collapse: collapse; font-size: 15px; }
+.fees th, .fees td { padding: 10px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 600; white-space: nowrap; }
+.fees th:first-child { text-align: left; white-space: normal; }
+.fees td + td, .fees th + th + th { padding-left: 14px; }
+.fees thead th { border: 0; padding-top: 0; color: var(--sub); font-size: 14px; }
+.fees .diff { color: #a3400a; }
+.fees .none { color: var(--sub); font-weight: 500; }
+.fees tfoot th, .fees tfoot td { border-top: 2px solid var(--ink); font-weight: 800; }
+.meter { height: 12px; border-radius: 99px; background: #ececec; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--org); }
+.mt { margin-top: 8px; min-height: 50px; white-space: nowrap; }
+.slip { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 460px; padding: 18px; border: 2px dashed var(--edge); border-radius: 12px; }
+.slip .big { font-size: 19px; }
+.code-lg { margin: 6px 0; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+.slip-qr { flex: none; width: 116px; height: 116px; fill: var(--ink); }
+.months { width: auto; margin: 0; }
+.line-row .btn { flex: none; }
+.btn.wait { opacity: .6; }
+.label + .row > input[type='text'] { flex: 1; }
+@media (min-width: 1000px) { .only-phone { display: none; } .resident .tabs.six a { font-size: 14px; gap: 5px; } }
 /* 옆으로 밀어 메뉴를 넘길 때. 위쪽 이름과 아래 메뉴는 그대로 두고 내용만 움직인다 */
 html[data-slide] .top { view-transition-name: top; }
 html[data-slide] .tabs { view-transition-name: tabs; }
@@ -309,6 +335,12 @@ html[data-slide='prev'] { --from: -100%; --to: 100%; }
   body > :not(.print) { display: none !important; }
   .print { display: block; }
   .sheet { display: grid; width: 210mm; height: 296mm; padding: 10mm; gap: 6mm; break-after: page; }
+  .slips .sheet { grid-template: repeat(4, 1fr) / 1fr 1fr; gap: 0; padding: 8mm; }
+  .slips .slip { max-width: none; padding: 5mm; border: 1px dashed #999; border-radius: 0; font-size: 3.6mm; line-height: 1.4; }
+  .slips .big { font-size: 5.6mm; }
+  .slips .code-lg { margin: 1.5mm 0; font-size: 6.4mm; }
+  .slips .sub { font-size: 3mm; }
+  .slips .slip-qr { width: 32mm; height: 32mm; }
   .per4 .sheet { grid-template: 1fr 1fr / 1fr 1fr; }
   .sticker { align-content: center; border-radius: 8mm; padding: 8mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .per1 .sticker { gap: 5mm; }

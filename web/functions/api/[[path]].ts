@@ -1,5 +1,5 @@
 /**
- * 화면이 부르는 서버 주소(/api/*). 허용한 것만 Supabase 서버 함수(kok, kok-own, kok-office, kok-setup, kok-news)로 넘긴다.
+ * 화면이 부르는 서버 주소(/api/*). 허용한 것만 Supabase 서버 함수(kok, kok-own, kok-office, kok-setup, kok-news, kok-fee)로 넘긴다.
  * 아래 ANON 값은 공개해도 되는 열쇠다. 표에는 접근할 수 없고 서버 함수를 부를 때만 쓴다.
  */
 const TARGET = 'https://vvnbwfkmjaxgwjfrrbvk.supabase.co/functions/v1'
@@ -8,7 +8,8 @@ const ANON =
 const ROUTES = new Set(['GET /health', 'GET /location', 'POST /reports', 'POST /my', 'POST /report', 'POST /report/action', 'POST /own/load', 'POST /own/edit', 'POST /own/delete',
   'GET /office/me', 'GET /office/reports', 'POST /office/report', 'POST /office/assign', 'POST /office/status', 'POST /office/memo', 'GET /office/staff', 'POST /office/staff', 'POST /office/invite', 'POST /office/join',
   'GET /setup/locations', 'POST /setup/locations', 'GET /setup/settings', 'POST /setup/settings',
-  'GET /news/list', 'POST /news/send', 'GET /news/office', 'POST /news/save', 'POST /news/act'])
+  'GET /news/list', 'POST /news/send', 'GET /news/office', 'POST /news/save', 'POST /news/act',
+  'POST /fee/link', 'POST /fee/view', 'POST /fee/unlink', 'GET /fee/office', 'POST /fee/save', 'POST /fee/show', 'POST /fee/codes', 'POST /fee/recode'])
 const MAX_BODY = 16 * 1024 * 1024
 
 const fail = (status: number, code: string, message: string) =>
@@ -31,7 +32,7 @@ export const onRequest: PagesFunction = async ({ request }) => {
   const type = request.headers.get('Content-Type')
   if (type) headers.set('Content-Type', type)
   try {
-    const res = await fetch(TARGET + path.replace(/^\/(own|office|setup|news)(?=\/)|^/, (_, area) => (area ? `/kok-${area}` : '/kok')) + url.search, { method: request.method, headers, body: request.method === 'POST' ? await request.arrayBuffer() : undefined })
+    const res = await fetch(TARGET + path.replace(/^\/(own|office|setup|news|fee)(?=\/)|^/, (_, area) => (area ? `/kok-${area}` : '/kok')) + url.search, { method: request.method, headers, body: request.method === 'POST' ? await request.arrayBuffer() : undefined })
     return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch {
     return fail(502, 'SERVER', '서버에 연결하지 못했어요. 조금 뒤 다시 시도해 주세요')

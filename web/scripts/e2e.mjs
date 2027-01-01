@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
+import { amounts, feeFile } from './fee-file.mjs'
 import { mock, signIn } from './mock.mjs'
 
 const base = process.argv[2] ?? 'http://localhost:8788'
@@ -465,14 +466,133 @@ if (!MOCK) {
   assert.equal(at(), '/news')
   await swipe(300, 80)
   assert.equal(at(), '/mart')
+  await swipe(300, 80)
+  assert.equal(at(), '/fee')
   await swipe(100, 320)
-  assert.equal(at(), '/news')
+  assert.equal(at(), '/mart')
   await phone.goto(`${base}/r/demo/new?type=시설`)
   await phone.locator('#text').waitFor()
   await swipe(300, 80, 780)
   assert.equal(at(), '/r/demo/new', '접수를 쓰는 중에는 넘어가지 않음')
   await ctx.close()
   ok('옆으로 밀어 메뉴 넘기기: 사진, 위아래 움직임, 접수 쓰기에서는 그대로')
+}
+{
+  // 8단계: 엑셀 올리기 → 세대 코드 → 입주민 관리비
+  const desk = MOCK ? await (await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage() : boss
+  const home = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'ko-KR' })).newPage()
+  for (const p of [desk, home]) p.on('pageerror', (e) => errors.push(e.message))
+  if (MOCK) {
+    await mock(desk)
+    await signIn(desk)
+  }
+  await desk.addInitScript(() => (window.print = () => {}))
+  const won = (n) => `${n.toLocaleString('ko-KR')}원`
+  const total = (f) => amounts(0, f).reduce((a, b) => a + b, 0)
+  const upload = async (month, options, count) => {
+    await desk.goto(`${base}/office/fees`)
+    await desk.getByRole('heading', { name: '올린 관리비' }).waitFor()
+    await desk.locator('input[type=file]').setInputFiles({ name: `${month.replace('-', '년 ')}월 관리비.xlsx`, mimeType: 'application/octet-stream', buffer: await feeFile(options) })
+    await desk.getByRole('heading', { name: '올리기 전에 확인하세요' }).waitFor()
+    assert.equal(await desk.inputValue('#fee-month'), month, '파일 이름에서 읽은 달')
+    if (options.broken) {
+      await desk.getByText('항목을 더한 금액과 합계가 1,200원 달라요').waitFor()
+      await desk.getByText('같은 세대가 두 번 있어요').waitFor()
+    }
+    await desk.getByRole('button', { name: `${count}세대에 보이기` }).click()
+    await desk.getByText(`관리비를 ${count}세대에 보이게 했어요`).waitFor({ timeout: 60000 })
+  }
+  const now = new Date(Date.now() + 9 * 36e5)
+  const month = (n) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1)).toISOString().slice(0, 7)
+  await desk.goto(`${base}/office/fees`)
+  await desk.getByRole('heading', { name: '올린 관리비' }).waitFor()
+  const wait = desk.waitForEvent('download')
+  await desk.getByRole('button', { name: '양식 파일 받기' }).click()
+  const form = await wait
+  assert.match(form.suggestedFilename(), /관리비.*\.xlsx$/)
+  await desk.locator('input[type=file]').setInputFiles({ name: '양식.xlsx', mimeType: 'application/octet-stream', buffer: readFileSync(await form.path()) })
+  await desk.getByText('문제없이 읽었어요').waitFor()
+  await desk.goto(`${base}/office/fees`)
+  await desk.getByRole('heading', { name: '올린 관리비' }).waitFor()
+  await desk.locator('input[type=file]').setInputFiles({ name: '관리비.xls', mimeType: 'application/octet-stream', buffer: Buffer.from('x') })
+  await desk.getByText('엑셀 파일(.xlsx)만').waitFor()
+  await upload(month(13), { factor: 1.1 }, 6)
+  await upload(month(2), { factor: 0.8 }, 6)
+  await upload(month(1), { broken: true }, 6)
+  ok('관리비: 양식 받기, 엑셀 읽기, 잘못된 세대는 빼고 올리기')
+
+  await desk.getByRole('textbox', { name: '동' }).fill('102동')
+  await desk.getByRole('textbox', { name: '호' }).fill('1104')
+  await desk.getByRole('button', { name: '만들기', exact: true }).click()
+  await desk.getByRole('button', { name: '새 코드 만들기' }).click()
+  const slip = desk.locator('.slip')
+  await slip.waitFor()
+  const code = (await slip.locator('.code-lg').innerText()).trim()
+  assert.match(code, /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/)
+  const bare = code.replace('-', '')
+  assert.equal(read(await slip.locator('.slip-qr').screenshot()), `https://resident-complaint-qr-tracker.pages.dev/fee#${bare}`, '안내문 QR')
+  await desk.getByRole('button', { name: '닫기' }).click()
+  await desk.getByRole('button', { name: /안내문 인쇄$/ }).click()
+  await desk.locator('.print.slips .slip').first().waitFor({ state: 'attached' })
+  const printed = await desk.locator('.print.slips .slip').count()
+  assert.equal(await desk.locator('.print.slips .sheet').count(), Math.ceil(printed / 8))
+  if (!MOCK) assert.ok((await desk.locator('.print.slips .code-lg').allTextContents()).includes(code), '아직 연결 안 한 세대에 들어 있음')
+  await desk.evaluate(() => dispatchEvent(new Event('afterprint')))
+  ok('관리비: 새 코드와 안내문 QR, A4에 8세대씩 인쇄')
+
+  const resident = MOCK ? desk : home
+  await resident.goto(`${base}/fee`)
+  await resident.getByLabel('세대 코드').fill('2222-2222')
+  await resident.getByRole('button', { name: '관리비 보기' }).click()
+  await resident.getByText('맞는 코드가 아니에요').waitFor()
+  await resident.getByLabel('세대 코드').fill(bare.toLowerCase())
+  assert.equal(await resident.inputValue('#fee-code'), code)
+  await resident.getByRole('button', { name: '관리비 보기' }).click()
+  await resident.getByText('102동 1104호').waitFor({ timeout: 30000 })
+  assert.equal(await resident.locator('.money').innerText(), won(total(1)))
+  const bars = (await resident.locator('.fbar').allInnerTexts()).join(' ')
+  for (const n of [total(1), total(0.8), total(1.1)]) assert.ok(bars.includes(won(n)), `비교 금액 ${n}: ${bars}`)
+  if (!MOCK) {
+    const mean = Math.round([0, 1, 2, 3, 4, 5].reduce((a, i) => a + amounts(i).reduce((x, y) => x + y, 0), 0) / 6)
+    assert.ok(bars.includes(won(mean)), `같은 평형 평균 ${mean}: ${bars}`)
+  }
+  await resident.getByText(`지난달보다 ${won(total(1) - total(0.8))} 많아요`).waitFor()
+  await resident.getByRole('button', { name: '작년 같은 달' }).click()
+  await resident.getByText(`작년 같은 달보다 ${won(total(1.1) - total(1))} 적어요`).waitFor()
+  await resident.reload()
+  await resident.locator('.money').waitFor()
+  await resident.getByRole('button', { name: '이 휴대폰에서 연결 끊기' }).click()
+  await resident.getByLabel('세대 코드').waitFor()
+  await resident.goto(`${base}/guide`)
+  await resident.goto(`${base}/fee#${bare}`)
+  await resident.locator('.money').waitFor({ timeout: 30000 })
+  assert.ok(!resident.url().includes('#'), '코드가 주소창에 남지 않음')
+  ok('관리비: 틀린 코드 거절, 금액과 세 가지 비교, 연결 끊기, QR로 바로 열기')
+  if (!MOCK) {
+    await desk.locator('.line-row').first().getByRole('button', { name: '내리기' }).click()
+    await desk.locator('.line-row').first().getByRole('button', { name: '보이기' }).waitFor()
+    await resident.reload()
+    await resident.locator('.money').waitFor()
+    assert.equal(await resident.locator('.money').innerText(), won(total(0.8)), '내린 달은 보이지 않음')
+    await desk.getByRole('textbox', { name: '동' }).fill('102')
+    await desk.getByRole('textbox', { name: '호' }).fill('1104호')
+    await desk.getByRole('button', { name: '만들기', exact: true }).click()
+    await desk.getByRole('button', { name: '새 코드 만들기' }).click()
+    await desk.locator('.slip').waitFor()
+    await resident.reload()
+    await resident.getByText('연결이 끊어졌어요').waitFor()
+    ok('관리비: 내린 달은 보이지 않고, 새 코드를 만들면 전에 연결한 휴대폰은 끊어짐')
+    const api = page.request
+    const head = (role) => ({ 'x-kok-auth': process.env.CHECK_TOKEN, 'x-kok-test-role': role })
+    const good = { month: month(1), due: `${month(0)}-28`, items: ['일반관리비'], rows: [['1', '1', null, [100], 100]] }
+    for (const [label, path, data, headers, status] of [
+      ['로그인 없이 올리기', 'save', good, {}, 401], ['담당자가 올리기', 'save', good, head('worker'), 403], ['담당자가 코드 보기', 'codes', { all: true }, head('worker'), 403],
+      ['합계가 다름', 'save', { ...good, rows: [['1', '1', null, [100], 200]] }, head('boss'), 400], ['두 번 있는 세대', 'save', { ...good, rows: [good.rows[0], good.rows[0]] }, head('boss'), 400],
+      ['없는 달', 'save', { ...good, month: '2027-13' }, head('boss'), 400], ['소수 금액', 'save', { ...good, rows: [['1', '1', null, [1.5], 1.5]] }, head('boss'), 400], ['빈 파일', 'save', { ...good, rows: [] }, head('boss'), 400],
+      ['없는 세대의 새 코드', 'recode', { dong: '999', ho: '999' }, head('boss'), 404], ['지어낸 열쇠', 'view', { key: 'A'.repeat(32) }, {}, 404], ['끊어진 코드', 'link', { code: bare }, {}, 404],
+    ]) assert.equal((await api.post(`${base}/api/fee/${path}`, { data, headers })).status(), status, label)
+    ok('관리비: 권한, 잘못된 금액, 지어낸 열쇠와 예전 코드를 서버가 거절')
+  }
 }
 if (MOCK) {
   // 진짜 로그인과 같은 모양의 정보로 들어가서, 화면을 옮겨도 로그인이 남아 있는지 본다 (2027-01-01에 지워진 적이 있음)

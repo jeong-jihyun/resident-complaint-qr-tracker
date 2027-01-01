@@ -105,6 +105,11 @@ export function Guide() {
           </li>
         </ol>
       </div>
+      <div className="card">
+        <h2>우리 집 관리비 보기</h2>
+        <p className="sub after-sm">관리사무소가 우편함에 넣어 드린 세대 코드를 한 번만 적으면 됩니다.</p>
+        <Link className="btn line full after" to="/fee">관리비 보기</Link>
+      </div>
       <div className="note red">
         <Icon name="warn" />
         <div>

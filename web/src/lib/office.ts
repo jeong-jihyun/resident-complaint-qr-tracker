@@ -38,7 +38,7 @@ async function send<T>(path: string, init: RequestInit, seconds: number): Promis
   const headers = new Headers(init.headers)
   headers.set('x-kok-auth', token)
   if (test) headers.set('x-kok-test-role', sessionStorage.getItem('kok.check.role') ?? 'boss')
-  return call<T>(/^\/(setup|news)\//.test(path) ? path : `/office${path}`, { ...init, headers }, seconds)
+  return call<T>(/^\/(setup|news|fee)\//.test(path) ? path : `/office${path}`, { ...init, headers }, seconds)
 }
 const post = <T = { ok: true }>(path: string, data: unknown) => ask<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
 

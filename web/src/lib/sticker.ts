@@ -3,8 +3,9 @@ import { SITE } from './paths'
 
 export const qrUrl = (token: string) => `${SITE}/r/${token}`
 /** QR을 한 줄짜리 SVG 길로 만든다. 둘레에 표준 여백 4칸을 둔다 */
-export function qrPath(token: string) {
-  const { data, size } = encode(qrUrl(token), { ecc: 'M', border: 4 })
+export const qrPath = (token: string) => qrOf(qrUrl(token))
+export function qrOf(url: string) {
+  const { data, size } = encode(url, { ecc: 'M', border: 4 })
   let d = ''
   data.forEach((row, y) => row.forEach((on, x) => (d += on ? `M${x} ${y}h1v1h-1z` : '')))
   return { d, size }

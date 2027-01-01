@@ -99,6 +99,19 @@ export const PlacesSkeleton = () => (
     <div className="cards">{times(3).map((i) => <div className="card" key={i}><div className="row between"><S w={44} h={15} /><S w={64} h={26} r={99} /></div><div className="after-sm"><Line w="60%" size={19} /><Line w="45%" size={15} /></div><div className="after"><S h={44} r={14} /></div><div className="row two-btn after-sm"><S h={44} r={14} /><S h={44} r={14} /></div></div>)}</div>
   </Wrap>
 )
+export const FeeSkeleton = () => (
+  <Wrap>
+    <div className="row between"><h1>우리 집 관리비</h1><S w={92} h={44} r={99} /></div>
+    <div className="card"><Line w="40%" size={15} /><S w="60%" h={42} /><Line w="50%" size={15} /></div>
+    <div className="card"><h2>비교해 보기</h2>{times(4).map((i) => <div className="after" key={i}><Line w="100%" size={15} /><S h={12} /></div>)}</div>
+    <div className="card"><h2>항목별 금액</h2>{times(6).map((i) => <Line key={i} w="100%" size={24} />)}</div>
+  </Wrap>
+)
+export const FeeAdminSkeleton = () => (
+  <Wrap>
+    <div className="two even">{times(2).map((i) => <div className="card stack" key={i}><S w="40%" h={22} /><Line w="80%" size={15} /><Line w="60%" size={15} /><S h={52} r={14} /></div>)}</div>
+  </Wrap>
+)
 export const StaffSkeleton = () => (
   <Wrap>
     <div className="cards">{times(4).map((i) => <div className="card" key={i}><div className="row between"><S w={70} h={18} /><S w={64} h={26} r={99} /></div><Kv rows={3} /><div className="after"><S h={44} r={14} /></div></div>)}</div>
@@ -121,6 +134,7 @@ export function OfficeSkeleton() {
   if (['login', 'auth', 'join'].some(at)) return null
   const body = at('reports') ? <ReportsSkeleton open={/reports\/./.test(path)} />
     : at('locations') ? <><h1>위치 QR</h1><PlacesSkeleton /></>
+    : at('fees') ? <><h1>관리비</h1><FeeAdminSkeleton /></>
     : at('news') ? <><h1>소식 관리</h1><StaffSkeleton /></>
     : at('staff') ? <><h1>담당자</h1><StaffSkeleton /></>
     : at('settings') ? <><h1>설정</h1><SettingsSkeleton /></>
