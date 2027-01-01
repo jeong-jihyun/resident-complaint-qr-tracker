@@ -1,0 +1,27 @@
+// 8단계: 엑셀 올리기 → 세대 코드 → 입주민 관리비. EMPTY=1이면 첫 달을 올리기 전부터 찍는다
+import { readFileSync } from 'node:fs';
+import { signIn } from '../mock.mjs';
+import { b, btn, go, p, sheet, shot } from './lib.mjs';
+await p.addInitScript(() => { window.print = () => {}; });
+await signIn(p); await go('/office/fees');
+const up = async (name) => { await p.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: readFileSync(`guide/${name}`) }); await p.getByRole('heading', { name: '올리기 전에 확인하세요' }).waitFor(); await p.evaluate(() => scrollTo(0, 0)); };
+await shot('관리비 화면 오른쪽 위 ‘엑셀 올리기’ ①을 누르고 11월 예시 파일을 고르세요', [[1, p.locator('label.btn')]]);
+await up('2026년 11월 관리비 (예시).xlsx'); await shot('몇 월분인지 확인하고 맨 아래 ‘640세대에 보이기’ ②를 누르세요', [[2, btn('640세대에 보이기')]]);
+await btn('640세대에 보이기').click(); await p.getByText('보이게 했어요').waitFor();
+await up('2026년 12월 관리비 (예시).xlsx'); await shot('12월 파일도 올려 보세요. 잘못된 곳 2개를 알려 줘요', [['보기', p.locator('.note.red').first()]]);
+await btn('639세대에 보이기').click(); await p.getByText('12월분 관리비를').waitFor();
+await shot('두 달이 올라갔어요', [['보기', p.locator('.line-row').first()]]);
+await sheet('8단계_테스트1_엑셀 올리기', '테스트 1. 관리비 엑셀 올리기');
+await p.getByRole('textbox', { name: '동' }).fill('102동'); await p.getByRole('textbox', { name: '호' }).fill('1104호');
+await shot('‘세대 코드’에서 102동, 1104호를 적고 ‘만들기’ ①를 누르세요', [[1, p.getByRole('button', { name: '만들기', exact: true })]]);
+await p.getByRole('button', { name: '만들기', exact: true }).click(); await shot('한 번 더 물어봐요. ‘새 코드 만들기’ ②를 누르세요', [[2, btn('새 코드 만들기')]]);
+await btn('새 코드 만들기').click(); await p.locator('.slip').waitFor(); await shot('아래에 안내문이 나와요. 코드를 적어 두세요', [['보기', p.locator('.slip')]]);
+const code = await p.locator('.slip .code-lg').innerText();
+await btn('닫기').click(); await shot('나머지 집은 ‘안내문 인쇄’ ③로 A4에 8세대씩 나와요', [[3, p.getByRole('button', { name: /안내문 인쇄$/ })]]);
+await sheet('8단계_테스트2_세대 코드', '테스트 2. 세대 코드 만들기');
+await p.evaluate(() => { history.pushState({}, '', '/fee'); dispatchEvent(new PopStateEvent('popstate')); }); await p.getByLabel('세대 코드').fill(code); await shot('받은 코드를 적고 ‘관리비 보기’ ①를 누르세요', [[1, btn('관리비 보기')]]);
+await btn('관리비 보기').click(); await p.locator('.money').waitFor(); await shot('우리 집 금액과 마감일, 비교가 나와요', [['보기', p.locator('.money')]]);
+await shot('무엇과 비교할지 ②에서 고르세요', [[2, p.getByRole('button', { name: '같은 평형 평균' })]]);
+await p.evaluate(() => scrollTo(0, 0)); await shot('화면을 옆으로 밀면 옆 메뉴로 넘어가요');
+await sheet('8단계_테스트3_우리 집 관리비', '테스트 3. 입주민이 관리비 보기');
+await b.close();

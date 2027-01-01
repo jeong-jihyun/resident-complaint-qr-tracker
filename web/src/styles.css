@@ -286,10 +286,10 @@ input[type='date'], input[type='time'] { display: block; width: 100%; min-width:
 .meter { height: 12px; border-radius: 99px; background: #ececec; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--org); }
 .mt { margin-top: 8px; min-height: 50px; white-space: nowrap; }
-.slip { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 460px; padding: 18px; border: 2px dashed var(--edge); border-radius: 12px; }
+.slip { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 460px; padding: 18px; border: 2px dashed var(--edge); border-radius: 12px; }
 .slip .big { font-size: 19px; }
-.code-lg { margin: 6px 0; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
-.slip-qr { flex: none; width: 116px; height: 116px; fill: var(--ink); }
+.code-lg { margin: 6px 0; font-size: 22px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.slip-qr { flex: none; width: 108px; height: 108px; fill: var(--ink); }
 .months { width: auto; margin: 0; }
 .line-row .btn { flex: none; }
 .btn.wait { opacity: .6; }
