@@ -437,6 +437,33 @@ if (!MOCK) {
   assert.equal(await slow.locator('.sks').count(), 0)
   ok('불러오는 동안 스켈레톤이 보이고 내용이 오면 바뀜')
 }
+if (MOCK) {
+  // 진짜 로그인과 같은 모양의 정보로 들어가서, 화면을 옮겨도 로그인이 남아 있는지 본다 (2027-01-01에 지워진 적이 있음)
+  const own = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+  await mock(own)
+  const part = (v) => Buffer.from(JSON.stringify(v)).toString('base64url')
+  const until = Math.floor(Date.now() / 1000) + 3600
+  const session = { access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'u', exp: until })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: until, user: { id: 'u' } }
+  await own.goto(`${base}/guide`)
+  await own.evaluate((v) => localStorage.setItem('kok.staff', v), JSON.stringify(session))
+  const saved = () => own.evaluate(() => JSON.parse(localStorage.getItem('kok.staff') ?? 'null')?.refresh_token)
+  await own.goto(`${base}/office`)
+  await own.getByText('오늘 먼저 볼 민원').waitFor()
+  for (const menu of ['민원', '위치 QR', '설정']) {
+    await own.locator('.office > .tabs').getByRole('link', { name: menu, exact: true }).click()
+    await own.getByRole('heading', { level: 1 }).first().waitFor()
+  }
+  await own.locator('#c-keep').waitFor()
+  await own.getByRole('link', { name: '입주민 화면 보기' }).click()
+  await own.getByRole('link', { name: '관리사무소로' }).click()
+  await own.getByText('처리할 순서').waitFor()
+  assert.equal(await saved(), 'r')
+  ok('로그인한 채로 메뉴와 입주민 화면을 오가도 로그인이 남음')
+  await own.evaluate(() => localStorage.removeItem('kok.staff'))
+  await own.locator('.office > .tabs').getByRole('link', { name: '민원', exact: true }).click()
+  await own.getByRole('heading', { name: '관리사무소 로그인' }).waitFor()
+  ok('쓰는 중에 로그인이 풀리면 로그인 화면으로')
+}
 assert.deepEqual(errors, [])
 await browser.close()
 console.log('모두 통과')

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useLoad } from '../lib/api'
-import { office, type Me } from '../lib/office'
+import { LOGIN_LOST, office, type Me } from '../lib/office'
 import { save } from '../lib/storage'
 import { Brand, Icon, type IconName } from './Icon'
 import { Failed } from './States'
@@ -28,8 +28,14 @@ export function OfficeLayout() {
   if (me.state === 'ready' && me.data !== last) setLast(me.data)
   const { pathname } = useLocation()
   const out = me.state === 'error' && ['LOGIN', 'NOT_STAFF'].includes(me.error.code)
+  // 화면을 보는 중에 로그인이 풀리면 직원 확인을 다시 해서 로그인 화면으로 보낸다
+  useEffect(() => {
+    const again = () => setTurn((t) => t + 1)
+    addEventListener(LOGIN_LOST, again)
+    return () => removeEventListener(LOGIN_LOST, again)
+  }, [])
   // 직원이 쓰는 기기에서만 입주민 화면에 돌아오는 버튼을 보여 준다. 권한과는 관계없는 표시다
-  useEffect(() => { if (out) save('staff', null); else if (me.state === 'ready') save('staff', true) }, [out, me.state])
+  useEffect(() => { if (out) save('staffDevice', null); else if (me.state === 'ready') save('staffDevice', true) }, [out, me.state])
   if (out)
     return <Navigate to="/office/login" replace state={{ from: pathname, reason: me.state === 'error' ? me.error.code : 'LOGIN' }} />
   const who = me.state === 'ready' ? me.data : last
